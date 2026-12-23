@@ -24,6 +24,7 @@
       yourGuess: "你的预测",
       actualResult: "真实结果",
       drawHint: "在虚线柱上拖动或点击刻度预测，再锁定揭晓",
+      offlineNote: "离线兼容模式已启用：外部图表或公式库未加载，内联矢量图、正文、数据表与交互控件仍可完整使用。",
       openSource: "打开核验原文 ↗",
       sourceLabel: "核验来源"
     },
@@ -40,6 +41,7 @@
       yourGuess: "Your guess",
       actualResult: "Actual",
       drawHint: "Drag or click the dashed bar height, then lock to reveal",
+      offlineNote: "Offline fallback active: external libraries did not load; inline SVG visuals, prose, tables, and declarative controls remain fully usable.",
       openSource: "Open primary source ↗",
       sourceLabel: "Verified Source"
     }
@@ -54,6 +56,14 @@
     return template.replace(/\{(\w+)\}/g, function (_, k) {
       return vars[k] !== undefined ? String(vars[k]) : "";
     });
+  }
+
+  function escapeAttr(val) {
+    var str = String(val);
+    if (global.CSS && typeof global.CSS.escape === "function") {
+      return global.CSS.escape(str);
+    }
+    return str.replace(/(["\\])/g, "\\$1");
   }
 
   var state = {};
@@ -78,9 +88,11 @@
   function syncBindings(key, value) {
     var val = Number(value);
     state[key] = val;
+    var escKey = escapeAttr(key);
 
-    doc.querySelectorAll('[data-scrub="' + key + '"]').forEach(function (el) {
-      var step = Number(el.dataset.step || 1);
+    doc.querySelectorAll('[data-scrub="' + escKey + '"]').forEach(function (el) {
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
       el.dataset.value = String(val);
@@ -88,14 +100,28 @@
       el.textContent = prefix + formatValue(val, decimalsOf(step)) + unit;
     });
 
-    doc.querySelectorAll('[data-bind="' + key + '"]').forEach(function (el) {
+    doc.querySelectorAll('[data-bind="' + escKey + '"]').forEach(function (el) {
       var decimals = el.dataset.decimals !== undefined ? Number(el.dataset.decimals) : 0;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
-      el.textContent = prefix + formatValue(val, decimals) + unit;
+      el.textContent = prefix + formatValue(val, Number.isFinite(decimals) ? decimals : 0) + unit;
     });
 
     emit("monograph:state", { key: key, value: val, state: Object.assign({}, state) });
+  }
+
+  function showOfflineNote(customMessage) {
+    var el = doc.getElementById("mg-offline-note");
+    if (!el) return;
+    var t = getLocale();
+    if (customMessage) {
+      el.textContent = String(customMessage);
+      el.dataset.runtimeHydrated = "true";
+    } else if (el.dataset.runtimeHydrated === "true" || !el.textContent.trim()) {
+      el.textContent = t.offlineNote;
+      el.dataset.runtimeHydrated = "true";
+    }
+    el.classList.add("is-visible");
   }
 
   function initProgressBar() {
@@ -139,10 +165,15 @@
     var t = getLocale();
     doc.querySelectorAll("[data-scrub]").forEach(function (el) {
       var key = el.dataset.scrub;
+      if (!key) return;
       var min = Number(el.dataset.min !== undefined ? el.dataset.min : 1);
       var max = Number(el.dataset.max !== undefined ? el.dataset.max : 100);
-      var step = Number(el.dataset.step || 1);
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var initVal = Number(el.dataset.value !== undefined ? el.dataset.value : min);
+      if (!Number.isFinite(min)) min = 1;
+      if (!Number.isFinite(max) || max < min) max = min + 100;
+      if (!Number.isFinite(initVal)) initVal = min;
       var dec = decimalsOf(step);
 
       el.setAttribute("tabindex", "0");
@@ -153,7 +184,8 @@
 
       if (state[key] === undefined) {
         state[key] = initVal;
-        defaults[key] = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        var defVal = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        defaults[key] = Number.isFinite(defVal) ? defVal : initVal;
       }
 
       var cur = state[key];
@@ -183,7 +215,8 @@
       el.addEventListener("pointermove", function (e) {
         if (!dragging) return;
         var dx = e.clientX - startX;
-        var pxPerStep = Number(el.dataset.sensitivity || 10);
+        var rawSens = Number(el.dataset.sensitivity);
+        var pxPerStep = (Number.isFinite(rawSens) && rawSens > 0) ? rawSens : 10;
         var next = clamp(startVal + Math.round(dx / pxPerStep) * step);
         if (next !== state[key]) {
           syncBindings(key, next);
@@ -266,8 +299,10 @@
     var triggers = doc.querySelectorAll("[data-focus]");
     triggers.forEach(function (el) {
       var target = el.dataset.focus;
+      if (!target) return;
+      var escTarget = escapeAttr(target);
       function setFocus(active) {
-        doc.querySelectorAll('[data-focus="' + target + '"]').forEach(function (t) {
+        doc.querySelectorAll('[data-focus="' + escTarget + '"]').forEach(function (t) {
           t.classList.toggle("is-focused", active);
         });
         var targets = doc.querySelectorAll("[data-focus-target]");
@@ -303,21 +338,40 @@
   }
 
   function initQuizDraw(card, box, t, reveal, verdictEl) {
-    var min = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
-    var max = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
-    var step = Number(box.dataset.step || 1);
+    var rawMin = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
+    var min = Number.isFinite(rawMin) ? rawMin : 0;
+    var rawMax = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
+    var max = (Number.isFinite(rawMax) && rawMax > min) ? rawMax : min + 25;
+    var rawStep = Number(box.dataset.step);
+    var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
     var dec = decimalsOf(step);
-    var guess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
-    var target = Number(box.dataset.target);
-    var tol = Number(box.dataset.tolerance || 0);
+
+    var rawGuess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
+    var guess = Number.isFinite(rawGuess) ? Math.min(max, Math.max(min, rawGuess)) : min;
+    var rawTarget = Number(box.dataset.target);
+    var target = Number.isFinite(rawTarget) ? rawTarget : min;
+    var rawTol = Number(box.dataset.tolerance);
+    var tol = (Number.isFinite(rawTol) && rawTol >= 0) ? rawTol : 0;
+
     var unit = box.dataset.unit || "";
-    var baseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : null;
+    var rawBaseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : NaN;
+    var baseline = Number.isFinite(rawBaseline) ? rawBaseline : null;
     var baselineLabel = box.dataset.baselineLabel || "";
     var predictLabel = box.dataset.predictLabel || t.yourGuess;
     var actualLabel = box.dataset.actualLabel || t.actualResult;
+
     var contextBars = [];
     if (box.dataset.contextBars) {
-      try { contextBars = JSON.parse(box.dataset.contextBars); } catch (_) { contextBars = []; }
+      try {
+        var parsed = JSON.parse(box.dataset.contextBars);
+        if (Array.isArray(parsed)) {
+          contextBars = parsed
+            .filter(function (b) { return b && typeof b === "object" && Number.isFinite(Number(b.value)); })
+            .map(function (b) { return { label: b.label ? String(b.label) : "", value: Number(b.value) }; });
+        }
+      } catch (_) {
+        contextBars = [];
+      }
     }
 
     var W = 480;
@@ -327,7 +381,8 @@
     var plotH = H - pad.top - pad.bottom;
 
     function yFor(v) {
-      var ratio = (v - min) / (max - min || 1);
+      var num = Number(v);
+      var ratio = Number.isFinite(num) ? (num - min) / (max - min || 1) : 0;
       return pad.top + plotH * (1 - Math.min(1, Math.max(0, ratio)));
     }
 
@@ -375,7 +430,7 @@
     }));
 
     // Optional reference baseline (e.g., quota C = 10)
-    if (baseline !== null && Number.isFinite(baseline)) {
+    if (baseline !== null) {
       var by = yFor(baseline);
       svg.appendChild(createSvgEl("line", {
         x1: pad.left, y1: by, x2: W - pad.right, y2: by,
@@ -418,7 +473,7 @@
         x: cx, y: H - 10, "text-anchor": "middle",
         fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 11
       });
-      xTxt.textContent = bar.label || "";
+      xTxt.textContent = bar.label;
       svg.appendChild(xTxt);
     });
 
@@ -572,7 +627,6 @@
       submit.disabled = true;
       submit.textContent = t.locked;
 
-      // Split slot: shrink guess bar to left half, animate actual bar on right half
       var halfW = Math.min(32, pFullW * 0.44);
       var leftX = pCenterX - halfW - 3;
       guessRect.setAttribute("x", leftX);
@@ -611,77 +665,81 @@
   function initQuizzes() {
     var t = getLocale();
     doc.querySelectorAll("[data-quiz]").forEach(function (card) {
-      var reveal = card.querySelector(".mg-quiz-reveal");
-      var verdictEl = card.querySelector(".mg-quiz-verdict");
+      try {
+        var reveal = card.querySelector(".mg-quiz-reveal");
+        var verdictEl = card.querySelector(".mg-quiz-verdict");
 
-      // Mode A: Multiple-choice active selection
-      var options = card.querySelectorAll("[data-quiz-option]");
-      if (options.length) {
-        options.forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var isCorrect = btn.dataset.correct === "true";
-            options.forEach(function (other) {
-              other.disabled = true;
-              if (other.dataset.correct === "true") {
-                other.classList.add("is-correct");
-              } else if (other === btn && !isCorrect) {
-                other.classList.add("is-wrong");
+        // Mode A: Multiple-choice active selection
+        var options = card.querySelectorAll("[data-quiz-option]");
+        if (options.length) {
+          options.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var isCorrect = btn.dataset.correct === "true";
+              options.forEach(function (other) {
+                other.disabled = true;
+                if (other.dataset.correct === "true") {
+                  other.classList.add("is-correct");
+                } else if (other === btn && !isCorrect) {
+                  other.classList.add("is-wrong");
+                }
+              });
+              if (verdictEl) {
+                verdictEl.textContent = isCorrect ? t.correct : t.revisit;
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !isCorrect);
               }
             });
-            if (verdictEl) {
-              verdictEl.textContent = isCorrect ? t.correct : t.revisit;
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !isCorrect);
-            }
           });
-        });
-      }
+        }
 
-      // Mode B: Numeric prediction slider -> lock & reveal
-      var predictBox = card.querySelector("[data-quiz-predict]");
-      if (predictBox) {
-        var input = predictBox.querySelector('input[type="range"]');
-        var readout = predictBox.querySelector(".mg-quiz-guess-readout");
-        var submit = predictBox.querySelector("[data-quiz-submit]");
-        var unit = predictBox.dataset.unit || "";
-        var target = Number(predictBox.dataset.target);
-        var tol = Number(predictBox.dataset.tolerance || 0);
+        // Mode B: Numeric prediction slider -> lock & reveal
+        var predictBox = card.querySelector("[data-quiz-predict]");
+        if (predictBox) {
+          var input = predictBox.querySelector('input[type="range"]');
+          var readout = predictBox.querySelector(".mg-quiz-guess-readout");
+          var submit = predictBox.querySelector("[data-quiz-submit]");
+          var unit = predictBox.dataset.unit || "";
+          var target = Number(predictBox.dataset.target);
+          var tol = Number(predictBox.dataset.tolerance || 0);
 
-        if (input && readout) {
-          readout.textContent = input.value + unit;
-          input.addEventListener("input", function () {
+          if (input && readout) {
             readout.textContent = input.value + unit;
-          });
+            input.addEventListener("input", function () {
+              readout.textContent = input.value + unit;
+            });
+          }
+          if (submit && input) {
+            if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+            submit.addEventListener("click", function () {
+              var guess = Number(input.value);
+              var ok = Math.abs(guess - target) <= tol;
+              input.disabled = true;
+              submit.disabled = true;
+              submit.textContent = t.locked;
+              if (verdictEl) {
+                verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+                  guess: guess + unit,
+                  target: target + unit
+                });
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !ok);
+              }
+              emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+            });
+          }
         }
-        if (submit && input) {
-          if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
-          submit.addEventListener("click", function () {
-            var guess = Number(input.value);
-            var ok = Math.abs(guess - target) <= tol;
-            input.disabled = true;
-            submit.disabled = true;
-            submit.textContent = t.locked;
-            if (verdictEl) {
-              verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
-                guess: guess + unit,
-                target: target + unit
-              });
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !ok);
-            }
-            emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
-          });
-        }
-      }
 
-      // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
-      var drawBox = card.querySelector("[data-quiz-draw]");
-      if (drawBox) {
-        initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
+        var drawBox = card.querySelector("[data-quiz-draw]");
+        if (drawBox) {
+          initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        }
+      } catch (_) {
+        // Isolate malformed quiz card so citations and remaining primitives continue initializing
       }
     });
   }
@@ -788,6 +846,7 @@
     getState: function () { return Object.assign({}, state); },
     setState: function (key, value) { syncBindings(key, value); },
     getTheme: function () { return doc.documentElement.dataset.theme || "paper"; },
+    showOfflineNote: showOfflineNote,
     init: function () {
       initProgressBar();
       initThemeToggle();

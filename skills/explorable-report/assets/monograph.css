@@ -893,7 +893,9 @@ body {
 /* ── Booktabs Hairline Table & De-boxed Compare Grid ─────────────────────── */
 
 .mg-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 22px 0 30px;
 }
 
@@ -1268,6 +1270,15 @@ table.mg-table tbody tr:last-child td {
   .mg-code-note {
     grid-column: 2;
     padding-bottom: 6px;
+  }
+
+  table.mg-table {
+    min-width: 540px;
+  }
+
+  table.mg-table th:first-child,
+  table.mg-table td:first-child {
+    min-width: 7.5em;
   }
 }
 

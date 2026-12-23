@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monograph Report Title</title>
-  <!-- Non-blocking editorial Webfonts (Latin first, chunked CJK serif for display headings) -->
+  <!-- Truly non-blocking editorial Webfonts (offline / slow network never blocks first paint) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" /></noscript>
+  <!-- Optional KaTeX CSS for complex TeX alignment (prefer native MathML for short equations):
+  <link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" /></noscript>
+  -->
   <style>
     /* INLINE assets/monograph.css VERBATIM HERE — DO NOT INVENT FREEFORM CSS */
   </style>
@@ -16,29 +21,27 @@
   <div class="mg-progress" aria-hidden="true"></div>
 
   <header class="mg-topbar">
-    <span class="mg-kicker">EXPLORABLE MONOGRAPH · CATEGORY</span>
+    <span class="mg-kicker">深度专刊 · 主题分类</span>
     <div class="mg-topbar-actions">
       <button type="button" class="mg-btn" data-theme-toggle></button>
     </div>
   </header>
 
   <main class="mg-page">
-    <div class="mg-offline-note" id="mg-offline-note">
-      Offline fallback active: external libraries did not load; inline SVG visuals, prose, tables, and declarative controls remain fully usable.
-    </div>
+    <!-- Hydrated automatically in zh-CN / en when MonographInteract.showOfflineNote() is called -->
+    <div class="mg-offline-note" id="mg-offline-note" role="status"></div>
 
     <section class="mg-masthead">
-      <div class="mg-kicker">TOPIC TAG</div>
       <h1 class="mg-title">Single-focus crisp headline</h1>
       <p class="mg-deck">One or two sentences setting up the mechanism and why it matters.</p>
       <div class="mg-meta">
         <span>2026-12-24</span>
-        <span>Source-Verified</span>
+        <span>已核验一手来源</span>
       </div>
     </section>
 
     <aside class="mg-tldr">
-      <span class="mg-tldr-label">Core Takeaway</span>
+      <span class="mg-tldr-label">核心结论</span>
       <p>Bottom-line verdict in one concrete sentence.</p>
     </aside>
 
@@ -52,7 +55,7 @@
            hairline Booktabs matrix, and compact inline sources. -->
 
     <footer class="mg-sources">
-      <h2>Verified Primary Sources</h2>
+      <h2>核验一手来源</h2>
       <ol id="mg-sources-list"></ol>
     </footer>
   </main>
@@ -71,8 +74,16 @@
 
   <!-- Optional CDN libraries (prefer native MathML + inline SVG/Canvas so core visuals load in 0ms offline) -->
   <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <!-- Optional KaTeX deferred JS (only needed when using TeX instead of native MathML):
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  -->
   <script>
     /* INLINE assets/echarts-monograph-theme.js AND assets/monograph-interact.js VERBATIM HERE */
+    /* Guard optional external libraries cleanly:
+       if (typeof window.echarts === "undefined" && window.MonographInteract) {
+         window.MonographInteract.showOfflineNote();
+       }
+    */
     /* Then attach ONLY topic-specific simulation/chart listeners to monograph:state / monograph:step / monograph:theme */
   </script>
 </body>

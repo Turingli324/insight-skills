@@ -6,7 +6,8 @@
   <title>家庭数据备份怎么选：自建双盘位 NAS 还是直接买云盘？</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" /></noscript>
   <style>
 /* ==========================================================================
    explorable-report — Locked Editorial Monograph Stylesheet (v1.1.0)
@@ -903,7 +904,9 @@ body {
 /* ── Booktabs Hairline Table & De-boxed Compare Grid ─────────────────────── */
 
 .mg-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 22px 0 30px;
 }
 
@@ -1279,6 +1282,15 @@ table.mg-table tbody tr:last-child td {
     grid-column: 2;
     padding-bottom: 6px;
   }
+
+  table.mg-table {
+    min-width: 540px;
+  }
+
+  table.mg-table th:first-child,
+  table.mg-table td:first-child {
+    min-width: 7.5em;
+  }
 }
 
 @media print {
@@ -1309,15 +1321,16 @@ table.mg-table tbody tr:last-child td {
   <div class="mg-progress" aria-hidden="true"></div>
 
   <header class="mg-topbar">
-    <span class="mg-kicker">DECISION BRIEF · HOME STORAGE</span>
+    <span class="mg-kicker">消费决策简报 · 家庭存储</span>
     <div class="mg-topbar-actions">
       <button type="button" class="mg-btn" data-theme-toggle></button>
     </div>
   </header>
 
   <main class="mg-page">
+    <div class="mg-offline-note" id="mg-offline-note" role="status"></div>
+
     <section class="mg-masthead">
-      <div class="mg-kicker">CONSUMER BRIEF · 2026 参考区间</div>
       <h1 class="mg-title">家庭数据备份怎么选：自建双盘位 NAS 还是直接买云盘？</h1>
       <p class="mg-deck">只算真实要花的钱、回本年限和维护精力，不讲空泛极客情怀。</p>
       <div class="mg-meta">
@@ -1353,7 +1366,7 @@ table.mg-table tbody tr:last-child td {
         </div>
       </div>
       <svg id="breakeven-svg" viewBox="0 0 720 300" style="width:100%;height:auto;display:block;"></svg>
-      <p class="mg-caption">计算口径（2026 常见消费级市场参考区间）：双盘位 NAS 机身按 ¥1,800 中位价（常见 ¥1,100–¥2,900），配两块 CMR NAS/企业盘组成 RAID 1 镜像冗余，24 小时待机功耗约 18W（按 ¥0.55/kWh 计 ¥87/年）；同步云盘以 Apple iCloud+ 中国大陆官方 2TB/6TB/12TB 档位为基准<a href="#src-s1" data-cite="s1">[1]</a>，基础网盘以国内主流网盘常见 5TB 促销年卡区间估算<a href="#src-s2" data-cite="s2">[2]</a>。</p>
+      <p class="mg-caption">计算口径（2026 常见消费级市场参考区间）：双盘位 NAS 机身按 ¥1,800 中位价（常见 ¥1,100–¥2,900），起步按 2×4TB 硬盘计组 RAID 1 镜像冗余（1–4 TB 均配 2×4TB CMR 专用盘，5–8 TB 升级为 2×8TB，9–16 TB 升级为 2×16TB），24 小时待机功耗约 18W（按 ¥0.55/kWh 计 ¥87/年）；同步云盘以 Apple iCloud+ 中国大陆官方 2TB/6TB/12TB 档位为基准<a href="#src-s1" data-cite="s1">[1]</a>，基础网盘以国内主流网盘常见 5TB 促销年卡区间估算<a href="#src-s2" data-cite="s2">[2]</a>。</p>
     </section>
 
     <!-- Decision Matrix -->
@@ -1649,6 +1662,7 @@ table.mg-table tbody tr:last-child td {
       yourGuess: "你的预测",
       actualResult: "真实结果",
       drawHint: "在虚线柱上拖动或点击刻度预测，再锁定揭晓",
+      offlineNote: "离线兼容模式已启用：外部图表或公式库未加载，内联矢量图、正文、数据表与交互控件仍可完整使用。",
       openSource: "打开核验原文 ↗",
       sourceLabel: "核验来源"
     },
@@ -1665,6 +1679,7 @@ table.mg-table tbody tr:last-child td {
       yourGuess: "Your guess",
       actualResult: "Actual",
       drawHint: "Drag or click the dashed bar height, then lock to reveal",
+      offlineNote: "Offline fallback active: external libraries did not load; inline SVG visuals, prose, tables, and declarative controls remain fully usable.",
       openSource: "Open primary source ↗",
       sourceLabel: "Verified Source"
     }
@@ -1679,6 +1694,14 @@ table.mg-table tbody tr:last-child td {
     return template.replace(/\{(\w+)\}/g, function (_, k) {
       return vars[k] !== undefined ? String(vars[k]) : "";
     });
+  }
+
+  function escapeAttr(val) {
+    var str = String(val);
+    if (global.CSS && typeof global.CSS.escape === "function") {
+      return global.CSS.escape(str);
+    }
+    return str.replace(/(["\\])/g, "\\$1");
   }
 
   var state = {};
@@ -1703,9 +1726,11 @@ table.mg-table tbody tr:last-child td {
   function syncBindings(key, value) {
     var val = Number(value);
     state[key] = val;
+    var escKey = escapeAttr(key);
 
-    doc.querySelectorAll('[data-scrub="' + key + '"]').forEach(function (el) {
-      var step = Number(el.dataset.step || 1);
+    doc.querySelectorAll('[data-scrub="' + escKey + '"]').forEach(function (el) {
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
       el.dataset.value = String(val);
@@ -1713,14 +1738,28 @@ table.mg-table tbody tr:last-child td {
       el.textContent = prefix + formatValue(val, decimalsOf(step)) + unit;
     });
 
-    doc.querySelectorAll('[data-bind="' + key + '"]').forEach(function (el) {
+    doc.querySelectorAll('[data-bind="' + escKey + '"]').forEach(function (el) {
       var decimals = el.dataset.decimals !== undefined ? Number(el.dataset.decimals) : 0;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
-      el.textContent = prefix + formatValue(val, decimals) + unit;
+      el.textContent = prefix + formatValue(val, Number.isFinite(decimals) ? decimals : 0) + unit;
     });
 
     emit("monograph:state", { key: key, value: val, state: Object.assign({}, state) });
+  }
+
+  function showOfflineNote(customMessage) {
+    var el = doc.getElementById("mg-offline-note");
+    if (!el) return;
+    var t = getLocale();
+    if (customMessage) {
+      el.textContent = String(customMessage);
+      el.dataset.runtimeHydrated = "true";
+    } else if (el.dataset.runtimeHydrated === "true" || !el.textContent.trim()) {
+      el.textContent = t.offlineNote;
+      el.dataset.runtimeHydrated = "true";
+    }
+    el.classList.add("is-visible");
   }
 
   function initProgressBar() {
@@ -1764,10 +1803,15 @@ table.mg-table tbody tr:last-child td {
     var t = getLocale();
     doc.querySelectorAll("[data-scrub]").forEach(function (el) {
       var key = el.dataset.scrub;
+      if (!key) return;
       var min = Number(el.dataset.min !== undefined ? el.dataset.min : 1);
       var max = Number(el.dataset.max !== undefined ? el.dataset.max : 100);
-      var step = Number(el.dataset.step || 1);
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var initVal = Number(el.dataset.value !== undefined ? el.dataset.value : min);
+      if (!Number.isFinite(min)) min = 1;
+      if (!Number.isFinite(max) || max < min) max = min + 100;
+      if (!Number.isFinite(initVal)) initVal = min;
       var dec = decimalsOf(step);
 
       el.setAttribute("tabindex", "0");
@@ -1778,7 +1822,8 @@ table.mg-table tbody tr:last-child td {
 
       if (state[key] === undefined) {
         state[key] = initVal;
-        defaults[key] = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        var defVal = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        defaults[key] = Number.isFinite(defVal) ? defVal : initVal;
       }
 
       var cur = state[key];
@@ -1808,7 +1853,8 @@ table.mg-table tbody tr:last-child td {
       el.addEventListener("pointermove", function (e) {
         if (!dragging) return;
         var dx = e.clientX - startX;
-        var pxPerStep = Number(el.dataset.sensitivity || 10);
+        var rawSens = Number(el.dataset.sensitivity);
+        var pxPerStep = (Number.isFinite(rawSens) && rawSens > 0) ? rawSens : 10;
         var next = clamp(startVal + Math.round(dx / pxPerStep) * step);
         if (next !== state[key]) {
           syncBindings(key, next);
@@ -1891,8 +1937,10 @@ table.mg-table tbody tr:last-child td {
     var triggers = doc.querySelectorAll("[data-focus]");
     triggers.forEach(function (el) {
       var target = el.dataset.focus;
+      if (!target) return;
+      var escTarget = escapeAttr(target);
       function setFocus(active) {
-        doc.querySelectorAll('[data-focus="' + target + '"]').forEach(function (t) {
+        doc.querySelectorAll('[data-focus="' + escTarget + '"]').forEach(function (t) {
           t.classList.toggle("is-focused", active);
         });
         var targets = doc.querySelectorAll("[data-focus-target]");
@@ -1928,21 +1976,40 @@ table.mg-table tbody tr:last-child td {
   }
 
   function initQuizDraw(card, box, t, reveal, verdictEl) {
-    var min = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
-    var max = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
-    var step = Number(box.dataset.step || 1);
+    var rawMin = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
+    var min = Number.isFinite(rawMin) ? rawMin : 0;
+    var rawMax = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
+    var max = (Number.isFinite(rawMax) && rawMax > min) ? rawMax : min + 25;
+    var rawStep = Number(box.dataset.step);
+    var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
     var dec = decimalsOf(step);
-    var guess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
-    var target = Number(box.dataset.target);
-    var tol = Number(box.dataset.tolerance || 0);
+
+    var rawGuess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
+    var guess = Number.isFinite(rawGuess) ? Math.min(max, Math.max(min, rawGuess)) : min;
+    var rawTarget = Number(box.dataset.target);
+    var target = Number.isFinite(rawTarget) ? rawTarget : min;
+    var rawTol = Number(box.dataset.tolerance);
+    var tol = (Number.isFinite(rawTol) && rawTol >= 0) ? rawTol : 0;
+
     var unit = box.dataset.unit || "";
-    var baseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : null;
+    var rawBaseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : NaN;
+    var baseline = Number.isFinite(rawBaseline) ? rawBaseline : null;
     var baselineLabel = box.dataset.baselineLabel || "";
     var predictLabel = box.dataset.predictLabel || t.yourGuess;
     var actualLabel = box.dataset.actualLabel || t.actualResult;
+
     var contextBars = [];
     if (box.dataset.contextBars) {
-      try { contextBars = JSON.parse(box.dataset.contextBars); } catch (_) { contextBars = []; }
+      try {
+        var parsed = JSON.parse(box.dataset.contextBars);
+        if (Array.isArray(parsed)) {
+          contextBars = parsed
+            .filter(function (b) { return b && typeof b === "object" && Number.isFinite(Number(b.value)); })
+            .map(function (b) { return { label: b.label ? String(b.label) : "", value: Number(b.value) }; });
+        }
+      } catch (_) {
+        contextBars = [];
+      }
     }
 
     var W = 480;
@@ -1952,7 +2019,8 @@ table.mg-table tbody tr:last-child td {
     var plotH = H - pad.top - pad.bottom;
 
     function yFor(v) {
-      var ratio = (v - min) / (max - min || 1);
+      var num = Number(v);
+      var ratio = Number.isFinite(num) ? (num - min) / (max - min || 1) : 0;
       return pad.top + plotH * (1 - Math.min(1, Math.max(0, ratio)));
     }
 
@@ -2000,7 +2068,7 @@ table.mg-table tbody tr:last-child td {
     }));
 
     // Optional reference baseline (e.g., quota C = 10)
-    if (baseline !== null && Number.isFinite(baseline)) {
+    if (baseline !== null) {
       var by = yFor(baseline);
       svg.appendChild(createSvgEl("line", {
         x1: pad.left, y1: by, x2: W - pad.right, y2: by,
@@ -2043,7 +2111,7 @@ table.mg-table tbody tr:last-child td {
         x: cx, y: H - 10, "text-anchor": "middle",
         fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 11
       });
-      xTxt.textContent = bar.label || "";
+      xTxt.textContent = bar.label;
       svg.appendChild(xTxt);
     });
 
@@ -2197,7 +2265,6 @@ table.mg-table tbody tr:last-child td {
       submit.disabled = true;
       submit.textContent = t.locked;
 
-      // Split slot: shrink guess bar to left half, animate actual bar on right half
       var halfW = Math.min(32, pFullW * 0.44);
       var leftX = pCenterX - halfW - 3;
       guessRect.setAttribute("x", leftX);
@@ -2236,77 +2303,81 @@ table.mg-table tbody tr:last-child td {
   function initQuizzes() {
     var t = getLocale();
     doc.querySelectorAll("[data-quiz]").forEach(function (card) {
-      var reveal = card.querySelector(".mg-quiz-reveal");
-      var verdictEl = card.querySelector(".mg-quiz-verdict");
+      try {
+        var reveal = card.querySelector(".mg-quiz-reveal");
+        var verdictEl = card.querySelector(".mg-quiz-verdict");
 
-      // Mode A: Multiple-choice active selection
-      var options = card.querySelectorAll("[data-quiz-option]");
-      if (options.length) {
-        options.forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var isCorrect = btn.dataset.correct === "true";
-            options.forEach(function (other) {
-              other.disabled = true;
-              if (other.dataset.correct === "true") {
-                other.classList.add("is-correct");
-              } else if (other === btn && !isCorrect) {
-                other.classList.add("is-wrong");
+        // Mode A: Multiple-choice active selection
+        var options = card.querySelectorAll("[data-quiz-option]");
+        if (options.length) {
+          options.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var isCorrect = btn.dataset.correct === "true";
+              options.forEach(function (other) {
+                other.disabled = true;
+                if (other.dataset.correct === "true") {
+                  other.classList.add("is-correct");
+                } else if (other === btn && !isCorrect) {
+                  other.classList.add("is-wrong");
+                }
+              });
+              if (verdictEl) {
+                verdictEl.textContent = isCorrect ? t.correct : t.revisit;
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !isCorrect);
               }
             });
-            if (verdictEl) {
-              verdictEl.textContent = isCorrect ? t.correct : t.revisit;
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !isCorrect);
-            }
           });
-        });
-      }
+        }
 
-      // Mode B: Numeric prediction slider -> lock & reveal
-      var predictBox = card.querySelector("[data-quiz-predict]");
-      if (predictBox) {
-        var input = predictBox.querySelector('input[type="range"]');
-        var readout = predictBox.querySelector(".mg-quiz-guess-readout");
-        var submit = predictBox.querySelector("[data-quiz-submit]");
-        var unit = predictBox.dataset.unit || "";
-        var target = Number(predictBox.dataset.target);
-        var tol = Number(predictBox.dataset.tolerance || 0);
+        // Mode B: Numeric prediction slider -> lock & reveal
+        var predictBox = card.querySelector("[data-quiz-predict]");
+        if (predictBox) {
+          var input = predictBox.querySelector('input[type="range"]');
+          var readout = predictBox.querySelector(".mg-quiz-guess-readout");
+          var submit = predictBox.querySelector("[data-quiz-submit]");
+          var unit = predictBox.dataset.unit || "";
+          var target = Number(predictBox.dataset.target);
+          var tol = Number(predictBox.dataset.tolerance || 0);
 
-        if (input && readout) {
-          readout.textContent = input.value + unit;
-          input.addEventListener("input", function () {
+          if (input && readout) {
             readout.textContent = input.value + unit;
-          });
+            input.addEventListener("input", function () {
+              readout.textContent = input.value + unit;
+            });
+          }
+          if (submit && input) {
+            if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+            submit.addEventListener("click", function () {
+              var guess = Number(input.value);
+              var ok = Math.abs(guess - target) <= tol;
+              input.disabled = true;
+              submit.disabled = true;
+              submit.textContent = t.locked;
+              if (verdictEl) {
+                verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+                  guess: guess + unit,
+                  target: target + unit
+                });
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !ok);
+              }
+              emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+            });
+          }
         }
-        if (submit && input) {
-          if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
-          submit.addEventListener("click", function () {
-            var guess = Number(input.value);
-            var ok = Math.abs(guess - target) <= tol;
-            input.disabled = true;
-            submit.disabled = true;
-            submit.textContent = t.locked;
-            if (verdictEl) {
-              verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
-                guess: guess + unit,
-                target: target + unit
-              });
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !ok);
-            }
-            emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
-          });
-        }
-      }
 
-      // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
-      var drawBox = card.querySelector("[data-quiz-draw]");
-      if (drawBox) {
-        initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
+        var drawBox = card.querySelector("[data-quiz-draw]");
+        if (drawBox) {
+          initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        }
+      } catch (_) {
+        // Isolate malformed quiz card so citations and remaining primitives continue initializing
       }
     });
   }
@@ -2413,6 +2484,7 @@ table.mg-table tbody tr:last-child td {
     getState: function () { return Object.assign({}, state); },
     setState: function (key, value) { syncBindings(key, value); },
     getTheme: function () { return doc.documentElement.dataset.theme || "paper"; },
+    showOfflineNote: showOfflineNote,
     init: function () {
       initProgressBar();
       initThemeToggle();
@@ -2514,18 +2586,27 @@ table.mg-table tbody tr:last-child td {
     var nasWinsSync = m.nasTotal < m.syncTotal;
     var diff = Math.abs(m.syncTotal - m.nasTotal);
 
-    // Update upfront verdict (live-flips across breakeven point!)
+    // Update upfront verdict (live-flips across breakeven point, clean tier branches!)
     if (verdictTitle && verdictBody) {
+      var tierReason = tb <= 2
+        ? "当前 " + tb + " TB 可直接停留在 " + m.syncCloudTier + "，要到第 " + m.breakevenYear.toFixed(1) + " 年后自建 NAS 才反超。"
+        : (tb <= 6
+          ? "跨过 2 TB 后同步云盘必须升入 " + m.syncCloudTier + "，第 " + m.breakevenYear.toFixed(1) + " 年即达到回本拐点。"
+          : "超过 6 TB 后同步云盘需升入 " + m.syncCloudTier + "，仅第 " + m.breakevenYear.toFixed(1) + " 年就被自建 NAS 反超。");
+
+      var netdiskNote = tb <= 5
+        ? "若只做低频冷归档且数据不超过 5 TB，网盘促销年卡（" + years + " 年约 ¥" + m.netdiskTotal.toLocaleString("zh-CN") + "）仍最便宜。"
+        : "若只做低频冷归档且能接受网盘客户端，网盘大容量扩容档（" + years + " 年约 ¥" + m.netdiskTotal.toLocaleString("zh-CN") + "）现金流仍更轻。";
+
       if (nasWinsSync) {
         verdictTitle.textContent = "结论：按 " + tb + " TB × " + years + " 年计，自建双盘位 NAS 比高频同步云盘省 ¥" + diff.toLocaleString("zh-CN");
-        verdictBody.textContent = "跨过 " + tb + " TB 后，同步云盘必须升入 " + m.syncCloudTier + "，第 " +
-          m.breakevenYear.toFixed(1) + " 年即达到回本拐点。" + years + " 年累计总支出：自建 NAS（" + m.driveSpec +
+        verdictBody.textContent = tierReason + years + " 年累计总支出：自建 NAS（" + m.driveSpec +
           " RAID 1 + 电费）约 ¥" + m.nasTotal.toLocaleString("zh-CN") + "，同步云盘需 ¥" + m.syncTotal.toLocaleString("zh-CN") +
-          "；若只做低频冷归档且数据不超过 5 TB，网盘促销年卡（¥" + m.netdiskTotal.toLocaleString("zh-CN") + "）仍最便宜。";
+          "；" + netdiskNote;
       } else {
         verdictTitle.textContent = "结论：按 " + tb + " TB × " + years + " 年计，直接买云盘比折腾 NAS 省 ¥" + diff.toLocaleString("zh-CN");
-        verdictBody.textContent = "当前总价尚未越过第 " + m.breakevenYear.toFixed(1) + " 年的回本拐点。自建双盘位 NAS（" +
-          m.driveSpec + "）起步即需一次性投入 ¥" + m.nasInitial.toLocaleString("zh-CN") + "，" + years +
+        verdictBody.textContent = "当前总价尚未越过第 " + m.breakevenYear.toFixed(1) + " 年的回本拐点。" + tierReason +
+          "自建双盘位 NAS（起步按 " + m.driveSpec + " 计）一次性投入即需 ¥" + m.nasInitial.toLocaleString("zh-CN") + "，" + years +
           " 年累计 ¥" + m.nasTotal.toLocaleString("zh-CN") + "；同期 " + m.syncCloudTier + " 仅需 ¥" +
           m.syncTotal.toLocaleString("zh-CN") + "，且免维护硬件与折旧。";
       }
@@ -2546,7 +2627,7 @@ table.mg-table tbody tr:last-child td {
     clearEl(chartSvg);
 
     var W = 720, H = 300;
-    var pad = { top: 26, right: 158, bottom: 38, left: 62 };
+    var pad = { top: 26, right: 176, bottom: 38, left: 62 };
     var pW = W - pad.left - pad.right;
     var pH = H - pad.top - pad.bottom;
 
@@ -2621,16 +2702,40 @@ table.mg-table tbody tr:last-child td {
     drawLine(m.syncSeries, "var(--accent)", 2.5);
     drawLine(m.nasSeries, "var(--accent-secondary)", 2.6);
 
-    // Highlight dots at selected year
-    [
-      { val: m.syncTotal, color: "var(--accent)" },
-      { val: m.nasTotal, color: "var(--accent-secondary)" },
-      { val: m.netdiskTotal, color: "var(--ok)" }
-    ].forEach(function (pt) {
+    // Highlight dots & compact N-year value markers on active vertical line
+    var activeMarkers = [
+      { val: m.syncTotal, color: "var(--accent)", y: yFor(m.syncTotal) - 7 },
+      { val: m.nasTotal, color: "var(--accent-secondary)", y: yFor(m.nasTotal) - 7 },
+      { val: m.netdiskTotal, color: "var(--ok)", y: yFor(m.netdiskTotal) - 7 }
+    ].sort(function (a, b) { return a.y - b.y; });
+
+    activeMarkers.forEach(function (pt) {
       chartSvg.appendChild(svgEl("circle", {
         cx: selX, cy: yFor(pt.val), r: 4,
         fill: pt.color, stroke: "var(--bg-page)", "stroke-width": 1.5
       }));
+    });
+
+    for (var mi = 1; mi < activeMarkers.length; mi++) {
+      if (activeMarkers[mi].y - activeMarkers[mi - 1].y < 14) {
+        activeMarkers[mi].y = activeMarkers[mi - 1].y + 14;
+      }
+    }
+
+    var markerLeft = years >= 6 || (m.breakevenYear > years && m.breakevenYear - years < 1.3);
+    activeMarkers.forEach(function (pt) {
+      chartSvg.appendChild(svgEl("text", {
+        x: selX + (markerLeft ? -8 : 8),
+        y: pt.y,
+        "text-anchor": markerLeft ? "end" : "start",
+        fill: pt.color,
+        stroke: "var(--bg-page)",
+        "stroke-width": 3.5,
+        "paint-order": "stroke",
+        "font-family": "var(--font-mono)",
+        "font-size": 9.8,
+        "font-weight": 700
+      }, "¥" + pt.val.toLocaleString("zh-CN")));
     });
 
     // Breakeven intersection dot if within 0..8 years
@@ -2649,11 +2754,11 @@ table.mg-table tbody tr:last-child td {
       }, "拐点 " + m.breakevenYear.toFixed(1) + " 年"));
     }
 
-    // Direct endpoint labels (no legend!) with collision spacing
+    // Direct 8-year endpoint labels (no legend!) with collision spacing
     var endItems = [
-      { y: yFor(m.syncSeries[8]), text: "同步云盘 ¥" + m.syncSeries[8].toLocaleString("zh-CN"), color: "var(--accent)" },
-      { y: yFor(m.nasSeries[8]), text: "双盘位 NAS ¥" + m.nasSeries[8].toLocaleString("zh-CN"), color: "var(--accent-secondary)" },
-      { y: yFor(m.netdiskSeries[8]), text: "基础网盘 ¥" + m.netdiskSeries[8].toLocaleString("zh-CN"), color: "var(--ok)" }
+      { y: yFor(m.syncSeries[8]), text: "同步云盘 · 8年 ¥" + m.syncSeries[8].toLocaleString("zh-CN"), color: "var(--accent)" },
+      { y: yFor(m.nasSeries[8]), text: "双盘位 NAS · 8年 ¥" + m.nasSeries[8].toLocaleString("zh-CN"), color: "var(--accent-secondary)" },
+      { y: yFor(m.netdiskSeries[8]), text: "基础网盘 · 8年 ¥" + m.netdiskSeries[8].toLocaleString("zh-CN"), color: "var(--ok)" }
     ].sort(function (a, b) { return a.y - b.y; });
 
     for (var k = 1; k < endItems.length; k++) {

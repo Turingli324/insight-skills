@@ -1,5 +1,5 @@
 // ==========================================================================
-// explorable-report — Locked Typst Monograph Library (v1.0.0)
+// explorable-report — Locked Typst Monograph Library (v1.1.0)
 // Themes: "paper" (default) | "charcoal"
 // Languages: "zh" (Simplified Chinese) | "en" (English)
 // Integrates: Lilaq 0.7.0, Fletcher 0.6.0, CeTZ 0.5.3, gentle-clues 1.3.3
@@ -12,33 +12,33 @@
 
 #let _palettes = (
   paper: (
-    page-bg: white,
-    ink: rgb("#18191d"),
-    ink-secondary: rgb("#4e535e"),
-    ink-muted: rgb("#767b87"),
+    page-bg: rgb("#fcfcfb"),
+    ink: rgb("#141518"),
+    ink-secondary: rgb("#525760"),
+    ink-muted: rgb("#7a7f8a"),
     accent: rgb("#b43620"),
     accent-soft: rgb("#f9ece8"),
     secondary: rgb("#1f446e"),
     secondary-soft: rgb("#ebf1f7"),
-    hairline: rgb("#ddd9d0"),
-    surface: rgb("#f5f3ee"),
-    invert-bg: rgb("#18191d"),
-    invert-ink: rgb("#eceae4"),
+    hairline: rgb("#e5e3dc"),
+    surface: rgb("#f5f4f0"),
+    invert-bg: rgb("#141518"),
+    invert-ink: rgb("#fcfcfb"),
     invert-accent: rgb("#fca5a5"),
   ),
   charcoal: (
-    page-bg: rgb("#141517"),
-    ink: rgb("#e8e6e0"),
-    ink-secondary: rgb("#a8a69f"),
-    ink-muted: rgb("#7e7d77"),
+    page-bg: rgb("#131416"),
+    ink: rgb("#eae8e2"),
+    ink-secondary: rgb("#a6a49d"),
+    ink-muted: rgb("#787771"),
     accent: rgb("#d46a4e"),
     accent-soft: rgb("#261d1b"),
     secondary: rgb("#7ea1c4"),
     secondary-soft: rgb("#1c242d"),
-    hairline: rgb("#2c2f35"),
-    surface: rgb("#1b1d20"),
-    invert-bg: rgb("#eceae4"),
-    invert-ink: rgb("#18191d"),
+    hairline: rgb("#2a2d33"),
+    surface: rgb("#1a1c1f"),
+    invert-bg: rgb("#eae8e2"),
+    invert-ink: rgb("#131416"),
     invert-accent: rgb("#b43620"),
   ),
 )

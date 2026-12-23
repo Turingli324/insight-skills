@@ -6,7 +6,8 @@
   <title>为什么限流监控一切正常，数据库还是在整点被打爆</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" /></noscript>
   <style>
 /* ==========================================================================
    explorable-report — Locked Editorial Monograph Stylesheet (v1.1.0)
@@ -903,7 +904,9 @@ body {
 /* ── Booktabs Hairline Table & De-boxed Compare Grid ─────────────────────── */
 
 .mg-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 22px 0 30px;
 }
 
@@ -1279,6 +1282,15 @@ table.mg-table tbody tr:last-child td {
     grid-column: 2;
     padding-bottom: 6px;
   }
+
+  table.mg-table {
+    min-width: 540px;
+  }
+
+  table.mg-table th:first-child,
+  table.mg-table td:first-child {
+    min-width: 7.5em;
+  }
 }
 
 @media print {
@@ -1309,17 +1321,18 @@ table.mg-table tbody tr:last-child td {
   <div class="mg-progress" aria-hidden="true"></div>
 
   <header class="mg-topbar">
-    <span class="mg-kicker">ZPD EXPLORABLE MONOGRAPH · DISTRIBUTED RATE LIMITING</span>
+    <span class="mg-kicker">深度专刊 · 分布式限流</span>
     <div class="mg-topbar-actions">
       <button type="button" class="mg-btn" data-theme-toggle></button>
     </div>
   </header>
 
   <main class="mg-page">
+    <div class="mg-offline-note" id="mg-offline-note" role="status"></div>
+
     <section class="mg-masthead">
-      <div class="mg-kicker">DISTRIBUTED SYSTEMS · BOUNDARY FAILURE</div>
       <h1 class="mg-title">为什么限流监控一切正常，数据库还是在整点被打爆</h1>
-      <p class="mg-deck">监控面板写着每分钟刚好 600 次请求、零告警，但每到 :00 秒整点，下游数据库连接池就瞬间耗尽。</p>
+      <p class="mg-deck">监控面板每分钟刚好 600 次、零告警，可每到整点 :00 秒，数据库连接池就瞬间打满。</p>
       <div class="mg-meta">
         <span>2026-12-24</span>
         <span>机制深度专刊</span>
@@ -1500,7 +1513,7 @@ table.mg-table tbody tr:last-child td {
 
       <div class="mg-row">
         <div class="mg-prose">
-          <p>滑动日志虽然消除了边界穿透，但它要求在 Redis 有序集合（<code>ZSET</code>）中为每次请求保存一条带唯一成员名的记录<a href="#src-s3" data-cite="s3">[3]</a>。当活跃用户数与单窗口配额同时放大时，限流器本身就会成为集群里最先触发 OOM 的组件。</p>
+          <p>滑动日志虽然消除了边界穿透，但它要求在 Redis 有序集合（<code>ZSET</code>）中为每次请求保存一条带唯一成员名的记录<a href="#src-s3" data-cite="s3">[3]</a>。按 Redis ZSET 单条时间戳成员、跳表节点与指针合计约 <code>72 B/条</code>（外加单 Key 约 <code>96 B</code> 基础对象开销）估算，当活跃用户数与单窗口配额同时放大时，300 万 Key × 300 条记录即可占满 <code>60+ GB</code> 内存，让限流器本身成为集群里最先触发 OOM 的组件。</p>
         </div>
         <aside class="mg-sidenote">
           <span class="mg-sidenote-title">工程选型铁律</span>
@@ -1572,13 +1585,13 @@ table.mg-table tbody tr:last-child td {
         </div>
         <aside class="mg-sidenote">
           <span class="mg-sidenote-title">Fail-Open 降级原则</span>
-          Stripe 在生产实践中的核心建议是：限流中间件一旦连不上 Redis 或超时，必须捕获异常并放行核心请求，不能让限流器成为全站单点故障。<a href="#src-s1" data-cite="s1">[1]</a>
+          Stripe 在生产实践中的核心建议是：限流中间件一旦连不上 Redis 或超时，必须捕获异常并放行核心请求，不能让限流器成为全站单点<span style="white-space:nowrap;">故障。<a href="#src-s1" data-cite="s1">[1]</a></span>
         </aside>
       </div>
 
       <div class="mg-code-annotated" aria-label="12行 Redis Lua 原子令牌桶">
         <div class="mg-code-line is-active"><span class="mg-code-ln">01</span><code class="mg-code-src">local key = KEYS[1]</code><span class="mg-code-note">每个限流维度对应单个 Hash Key</span></div>
-        <div class="mg-code-line"><span class="mg-code-ln">02</span><code class="mg-code-src">local cap, rate = tonumber(ARGV[1]), tonumber(ARGV[2])</code><span class="mg-code-note">传入桶容量 B 与每秒补充速率 r</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">02</span><code class="mg-code-src">local cap, rate = tonumber(ARGV[1]), math.max(tonumber(ARGV[2]) or 1, 0.001)</code><span class="mg-code-note">传入桶容量 B 与补充速率 r（守卫 r &gt; 0 防除零）</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">03</span><code class="mg-code-src">local now = tonumber(ARGV[3])</code><span class="mg-code-note">服务端当前毫秒时间戳，避免多机时钟漂移</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">04</span><code class="mg-code-src">local data = redis.call("HMGET", key, "tokens", "ts")</code><span class="mg-code-note">单次原子读取当前余量与上次更新时间</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">05</span><code class="mg-code-src">local tokens = tonumber(data[1]) or cap</code><span class="mg-code-note">首次访问初始化为满桶容量</span></div>
@@ -1586,7 +1599,7 @@ table.mg-table tbody tr:last-child td {
         <div class="mg-code-line"><span class="mg-code-ln">07</span><code class="mg-code-src">tokens = math.min(cap, tokens + (now - last) / 1000 * rate)</code><span class="mg-code-note">惰性补发：按真实经过时间线性回血，封顶于 cap</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">08</span><code class="mg-code-src">if tokens &lt; 1 then return {0, 0} end</code><span class="mg-code-note">不足 1 枚直接返回拒绝（429），不写入额外状态</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">09</span><code class="mg-code-src">tokens = tokens - 1</code><span class="mg-code-note">放行并扣除 1 枚令牌</span></div>
-        <div class="mg-code-line"><span class="mg-code-ln">10</span><code class="mg-code-src">redis.call("HMSET", key, "tokens", tokens, "ts", now)</code><span class="mg-code-note">在同一单线程周期内写回新状态，杜绝并发超发</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">10</span><code class="mg-code-src">redis.call("HSET", key, "tokens", tokens, "ts", now)</code><span class="mg-code-note">使用 HSET 在单线程周期内原子写回状态</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">11</span><code class="mg-code-src">redis.call("EXPIRE", key, math.ceil(cap / rate) * 2)</code><span class="mg-code-note">设置自动过期 TTL，闲置用户不长期占用内存</span></div>
         <div class="mg-code-line"><span class="mg-code-ln">12</span><code class="mg-code-src">return {1, math.floor(tokens)}</code><span class="mg-code-note">返回放行标志 1 与剩余整数配额供响应头使用</span></div>
       </div>
@@ -1601,7 +1614,7 @@ table.mg-table tbody tr:last-child td {
 
       <div class="mg-quiz-list">
         <article class="mg-quiz-card" data-quiz="q1">
-          <div class="mg-quiz-meta">Q1 · 由你绘制预测 (YOU DRAW IT)</div>
+          <div class="mg-quiz-meta">Q1 · 由你绘制预测</div>
           <p class="mg-quiz-prompt">固定窗口限额为 C = 10 次 / 10 秒。9.8 秒时刚打满 10 次；若 10.2 秒时再涌入 10 次，在 [9.8s, 10.2s] 这 0.4 秒内固定窗口总共会放行多少次请求？请拖动虚线柱预测高度：</p>
           <div class="mg-quiz-draw-wrap" data-quiz-draw
                data-min="0" data-max="25" data-step="1" data-initial="10"
@@ -1647,7 +1660,7 @@ table.mg-table tbody tr:last-child td {
     </section>
 
     <footer class="mg-sources">
-      <h2>核验一手来源（Verified Primary Sources）</h2>
+      <h2>核验一手来源</h2>
       <ol id="mg-sources-list">
         <li id="src-s1">Stripe Engineering — <a href="https://stripe.com/blog/scaling-your-api-with-rate-limiters" target="_blank" rel="noopener noreferrer">Scaling your API with rate limiters</a> (2017-03-30)</li>
         <li id="src-s2">Cloudflare Blog — <a href="https://blog.cloudflare.com/how-we-built-rate-limiting-capable-of-scaling-to-millions-of-domains/" target="_blank" rel="noopener noreferrer">How we built rate limiting capable of scaling to millions of domains</a> (2017-06-07)</li>
@@ -1872,6 +1885,7 @@ table.mg-table tbody tr:last-child td {
       yourGuess: "你的预测",
       actualResult: "真实结果",
       drawHint: "在虚线柱上拖动或点击刻度预测，再锁定揭晓",
+      offlineNote: "离线兼容模式已启用：外部图表或公式库未加载，内联矢量图、正文、数据表与交互控件仍可完整使用。",
       openSource: "打开核验原文 ↗",
       sourceLabel: "核验来源"
     },
@@ -1888,6 +1902,7 @@ table.mg-table tbody tr:last-child td {
       yourGuess: "Your guess",
       actualResult: "Actual",
       drawHint: "Drag or click the dashed bar height, then lock to reveal",
+      offlineNote: "Offline fallback active: external libraries did not load; inline SVG visuals, prose, tables, and declarative controls remain fully usable.",
       openSource: "Open primary source ↗",
       sourceLabel: "Verified Source"
     }
@@ -1902,6 +1917,14 @@ table.mg-table tbody tr:last-child td {
     return template.replace(/\{(\w+)\}/g, function (_, k) {
       return vars[k] !== undefined ? String(vars[k]) : "";
     });
+  }
+
+  function escapeAttr(val) {
+    var str = String(val);
+    if (global.CSS && typeof global.CSS.escape === "function") {
+      return global.CSS.escape(str);
+    }
+    return str.replace(/(["\\])/g, "\\$1");
   }
 
   var state = {};
@@ -1926,9 +1949,11 @@ table.mg-table tbody tr:last-child td {
   function syncBindings(key, value) {
     var val = Number(value);
     state[key] = val;
+    var escKey = escapeAttr(key);
 
-    doc.querySelectorAll('[data-scrub="' + key + '"]').forEach(function (el) {
-      var step = Number(el.dataset.step || 1);
+    doc.querySelectorAll('[data-scrub="' + escKey + '"]').forEach(function (el) {
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
       el.dataset.value = String(val);
@@ -1936,14 +1961,28 @@ table.mg-table tbody tr:last-child td {
       el.textContent = prefix + formatValue(val, decimalsOf(step)) + unit;
     });
 
-    doc.querySelectorAll('[data-bind="' + key + '"]').forEach(function (el) {
+    doc.querySelectorAll('[data-bind="' + escKey + '"]').forEach(function (el) {
       var decimals = el.dataset.decimals !== undefined ? Number(el.dataset.decimals) : 0;
       var unit = el.dataset.unit || "";
       var prefix = el.dataset.prefix || "";
-      el.textContent = prefix + formatValue(val, decimals) + unit;
+      el.textContent = prefix + formatValue(val, Number.isFinite(decimals) ? decimals : 0) + unit;
     });
 
     emit("monograph:state", { key: key, value: val, state: Object.assign({}, state) });
+  }
+
+  function showOfflineNote(customMessage) {
+    var el = doc.getElementById("mg-offline-note");
+    if (!el) return;
+    var t = getLocale();
+    if (customMessage) {
+      el.textContent = String(customMessage);
+      el.dataset.runtimeHydrated = "true";
+    } else if (el.dataset.runtimeHydrated === "true" || !el.textContent.trim()) {
+      el.textContent = t.offlineNote;
+      el.dataset.runtimeHydrated = "true";
+    }
+    el.classList.add("is-visible");
   }
 
   function initProgressBar() {
@@ -1987,10 +2026,15 @@ table.mg-table tbody tr:last-child td {
     var t = getLocale();
     doc.querySelectorAll("[data-scrub]").forEach(function (el) {
       var key = el.dataset.scrub;
+      if (!key) return;
       var min = Number(el.dataset.min !== undefined ? el.dataset.min : 1);
       var max = Number(el.dataset.max !== undefined ? el.dataset.max : 100);
-      var step = Number(el.dataset.step || 1);
+      var rawStep = Number(el.dataset.step);
+      var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
       var initVal = Number(el.dataset.value !== undefined ? el.dataset.value : min);
+      if (!Number.isFinite(min)) min = 1;
+      if (!Number.isFinite(max) || max < min) max = min + 100;
+      if (!Number.isFinite(initVal)) initVal = min;
       var dec = decimalsOf(step);
 
       el.setAttribute("tabindex", "0");
@@ -2001,7 +2045,8 @@ table.mg-table tbody tr:last-child td {
 
       if (state[key] === undefined) {
         state[key] = initVal;
-        defaults[key] = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        var defVal = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+        defaults[key] = Number.isFinite(defVal) ? defVal : initVal;
       }
 
       var cur = state[key];
@@ -2031,7 +2076,8 @@ table.mg-table tbody tr:last-child td {
       el.addEventListener("pointermove", function (e) {
         if (!dragging) return;
         var dx = e.clientX - startX;
-        var pxPerStep = Number(el.dataset.sensitivity || 10);
+        var rawSens = Number(el.dataset.sensitivity);
+        var pxPerStep = (Number.isFinite(rawSens) && rawSens > 0) ? rawSens : 10;
         var next = clamp(startVal + Math.round(dx / pxPerStep) * step);
         if (next !== state[key]) {
           syncBindings(key, next);
@@ -2114,8 +2160,10 @@ table.mg-table tbody tr:last-child td {
     var triggers = doc.querySelectorAll("[data-focus]");
     triggers.forEach(function (el) {
       var target = el.dataset.focus;
+      if (!target) return;
+      var escTarget = escapeAttr(target);
       function setFocus(active) {
-        doc.querySelectorAll('[data-focus="' + target + '"]').forEach(function (t) {
+        doc.querySelectorAll('[data-focus="' + escTarget + '"]').forEach(function (t) {
           t.classList.toggle("is-focused", active);
         });
         var targets = doc.querySelectorAll("[data-focus-target]");
@@ -2151,21 +2199,40 @@ table.mg-table tbody tr:last-child td {
   }
 
   function initQuizDraw(card, box, t, reveal, verdictEl) {
-    var min = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
-    var max = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
-    var step = Number(box.dataset.step || 1);
+    var rawMin = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
+    var min = Number.isFinite(rawMin) ? rawMin : 0;
+    var rawMax = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
+    var max = (Number.isFinite(rawMax) && rawMax > min) ? rawMax : min + 25;
+    var rawStep = Number(box.dataset.step);
+    var step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
     var dec = decimalsOf(step);
-    var guess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
-    var target = Number(box.dataset.target);
-    var tol = Number(box.dataset.tolerance || 0);
+
+    var rawGuess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
+    var guess = Number.isFinite(rawGuess) ? Math.min(max, Math.max(min, rawGuess)) : min;
+    var rawTarget = Number(box.dataset.target);
+    var target = Number.isFinite(rawTarget) ? rawTarget : min;
+    var rawTol = Number(box.dataset.tolerance);
+    var tol = (Number.isFinite(rawTol) && rawTol >= 0) ? rawTol : 0;
+
     var unit = box.dataset.unit || "";
-    var baseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : null;
+    var rawBaseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : NaN;
+    var baseline = Number.isFinite(rawBaseline) ? rawBaseline : null;
     var baselineLabel = box.dataset.baselineLabel || "";
     var predictLabel = box.dataset.predictLabel || t.yourGuess;
     var actualLabel = box.dataset.actualLabel || t.actualResult;
+
     var contextBars = [];
     if (box.dataset.contextBars) {
-      try { contextBars = JSON.parse(box.dataset.contextBars); } catch (_) { contextBars = []; }
+      try {
+        var parsed = JSON.parse(box.dataset.contextBars);
+        if (Array.isArray(parsed)) {
+          contextBars = parsed
+            .filter(function (b) { return b && typeof b === "object" && Number.isFinite(Number(b.value)); })
+            .map(function (b) { return { label: b.label ? String(b.label) : "", value: Number(b.value) }; });
+        }
+      } catch (_) {
+        contextBars = [];
+      }
     }
 
     var W = 480;
@@ -2175,7 +2242,8 @@ table.mg-table tbody tr:last-child td {
     var plotH = H - pad.top - pad.bottom;
 
     function yFor(v) {
-      var ratio = (v - min) / (max - min || 1);
+      var num = Number(v);
+      var ratio = Number.isFinite(num) ? (num - min) / (max - min || 1) : 0;
       return pad.top + plotH * (1 - Math.min(1, Math.max(0, ratio)));
     }
 
@@ -2223,7 +2291,7 @@ table.mg-table tbody tr:last-child td {
     }));
 
     // Optional reference baseline (e.g., quota C = 10)
-    if (baseline !== null && Number.isFinite(baseline)) {
+    if (baseline !== null) {
       var by = yFor(baseline);
       svg.appendChild(createSvgEl("line", {
         x1: pad.left, y1: by, x2: W - pad.right, y2: by,
@@ -2266,7 +2334,7 @@ table.mg-table tbody tr:last-child td {
         x: cx, y: H - 10, "text-anchor": "middle",
         fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 11
       });
-      xTxt.textContent = bar.label || "";
+      xTxt.textContent = bar.label;
       svg.appendChild(xTxt);
     });
 
@@ -2420,7 +2488,6 @@ table.mg-table tbody tr:last-child td {
       submit.disabled = true;
       submit.textContent = t.locked;
 
-      // Split slot: shrink guess bar to left half, animate actual bar on right half
       var halfW = Math.min(32, pFullW * 0.44);
       var leftX = pCenterX - halfW - 3;
       guessRect.setAttribute("x", leftX);
@@ -2459,77 +2526,81 @@ table.mg-table tbody tr:last-child td {
   function initQuizzes() {
     var t = getLocale();
     doc.querySelectorAll("[data-quiz]").forEach(function (card) {
-      var reveal = card.querySelector(".mg-quiz-reveal");
-      var verdictEl = card.querySelector(".mg-quiz-verdict");
+      try {
+        var reveal = card.querySelector(".mg-quiz-reveal");
+        var verdictEl = card.querySelector(".mg-quiz-verdict");
 
-      // Mode A: Multiple-choice active selection
-      var options = card.querySelectorAll("[data-quiz-option]");
-      if (options.length) {
-        options.forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var isCorrect = btn.dataset.correct === "true";
-            options.forEach(function (other) {
-              other.disabled = true;
-              if (other.dataset.correct === "true") {
-                other.classList.add("is-correct");
-              } else if (other === btn && !isCorrect) {
-                other.classList.add("is-wrong");
+        // Mode A: Multiple-choice active selection
+        var options = card.querySelectorAll("[data-quiz-option]");
+        if (options.length) {
+          options.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var isCorrect = btn.dataset.correct === "true";
+              options.forEach(function (other) {
+                other.disabled = true;
+                if (other.dataset.correct === "true") {
+                  other.classList.add("is-correct");
+                } else if (other === btn && !isCorrect) {
+                  other.classList.add("is-wrong");
+                }
+              });
+              if (verdictEl) {
+                verdictEl.textContent = isCorrect ? t.correct : t.revisit;
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !isCorrect);
               }
             });
-            if (verdictEl) {
-              verdictEl.textContent = isCorrect ? t.correct : t.revisit;
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !isCorrect);
-            }
           });
-        });
-      }
+        }
 
-      // Mode B: Numeric prediction slider -> lock & reveal
-      var predictBox = card.querySelector("[data-quiz-predict]");
-      if (predictBox) {
-        var input = predictBox.querySelector('input[type="range"]');
-        var readout = predictBox.querySelector(".mg-quiz-guess-readout");
-        var submit = predictBox.querySelector("[data-quiz-submit]");
-        var unit = predictBox.dataset.unit || "";
-        var target = Number(predictBox.dataset.target);
-        var tol = Number(predictBox.dataset.tolerance || 0);
+        // Mode B: Numeric prediction slider -> lock & reveal
+        var predictBox = card.querySelector("[data-quiz-predict]");
+        if (predictBox) {
+          var input = predictBox.querySelector('input[type="range"]');
+          var readout = predictBox.querySelector(".mg-quiz-guess-readout");
+          var submit = predictBox.querySelector("[data-quiz-submit]");
+          var unit = predictBox.dataset.unit || "";
+          var target = Number(predictBox.dataset.target);
+          var tol = Number(predictBox.dataset.tolerance || 0);
 
-        if (input && readout) {
-          readout.textContent = input.value + unit;
-          input.addEventListener("input", function () {
+          if (input && readout) {
             readout.textContent = input.value + unit;
-          });
+            input.addEventListener("input", function () {
+              readout.textContent = input.value + unit;
+            });
+          }
+          if (submit && input) {
+            if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+            submit.addEventListener("click", function () {
+              var guess = Number(input.value);
+              var ok = Math.abs(guess - target) <= tol;
+              input.disabled = true;
+              submit.disabled = true;
+              submit.textContent = t.locked;
+              if (verdictEl) {
+                verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+                  guess: guess + unit,
+                  target: target + unit
+                });
+              }
+              if (reveal) {
+                reveal.classList.add("is-open");
+                reveal.classList.toggle("is-wrong", !ok);
+              }
+              emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+            });
+          }
         }
-        if (submit && input) {
-          if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
-          submit.addEventListener("click", function () {
-            var guess = Number(input.value);
-            var ok = Math.abs(guess - target) <= tol;
-            input.disabled = true;
-            submit.disabled = true;
-            submit.textContent = t.locked;
-            if (verdictEl) {
-              verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
-                guess: guess + unit,
-                target: target + unit
-              });
-            }
-            if (reveal) {
-              reveal.classList.add("is-open");
-              reveal.classList.toggle("is-wrong", !ok);
-            }
-            emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
-          });
-        }
-      }
 
-      // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
-      var drawBox = card.querySelector("[data-quiz-draw]");
-      if (drawBox) {
-        initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
+        var drawBox = card.querySelector("[data-quiz-draw]");
+        if (drawBox) {
+          initQuizDraw(card, drawBox, t, reveal, verdictEl);
+        }
+      } catch (_) {
+        // Isolate malformed quiz card so citations and remaining primitives continue initializing
       }
     });
   }
@@ -2636,6 +2707,7 @@ table.mg-table tbody tr:last-child td {
     getState: function () { return Object.assign({}, state); },
     setState: function (key, value) { syncBindings(key, value); },
     getTheme: function () { return doc.documentElement.dataset.theme || "paper"; },
+    showOfflineNote: showOfflineNote,
     init: function () {
       initProgressBar();
       initThemeToggle();
@@ -2983,9 +3055,9 @@ table.mg-table tbody tr:last-child td {
   var scrollyTime = [9.0, 9.4, 9.8, 10.0, 10.2, 10.6, 11.0];
   var scrollySeries = {
     "fixed-window":   { label: "固定窗口 20",   color: "var(--accent)",           pts: [0, 0, 10, 10, 20, 20, 20], dy: -2 },
-    "weighted-count": { label: "Cloudflare 加权 11", color: "var(--accent-secondary)", pts: [0, 0, 10, 10, 11, 11, 11], dy: -6 },
-    "token-bucket":   { label: "令牌桶 10",     color: "var(--ok)",               pts: [0, 0, 10, 10, 10, 10, 11], dy: 9 },
-    "sliding-log":    { label: "滑动日志 10",   color: "var(--ink-primary)",      pts: [0, 0, 10, 10, 10, 10, 10], dy: 14, dash: "4 3" }
+    "weighted-count": { label: "Cloudflare 加权 11", color: "var(--accent-secondary)", pts: [0, 0, 10, 10, 11, 11, 11], dy: -8 },
+    "token-bucket":   { label: "令牌桶 10",     color: "var(--ok)",               pts: [0, 0, 10, 10, 10, 10, 10], dy: 3 },
+    "sliding-log":    { label: "滑动日志 10",   color: "var(--ink-primary)",      pts: [0, 0, 10, 10, 10, 10, 10], dy: 17, dash: "4 3" }
   };
 
   var stepActiveMap = {
@@ -3281,19 +3353,28 @@ table.mg-table tbody tr:last-child td {
       }, String(v)));
     });
 
-    // Window boundary lines at 10.0s & 20.0s
+    // Window boundary lines at 10.0s & 20.0s (offset cleanly into open space)
     [10.0, 20.0].forEach(function (bt) {
       var bx = xFor(bt);
-      var rightEdge = bt >= 20.0;
       sandboxSvg.appendChild(svgEl("line", {
         x1: bx, y1: pad.top, x2: bx, y2: pad.top + pH,
         stroke: "var(--ink-muted)", "stroke-width": 1, "stroke-dasharray": "4 3"
       }));
-      sandboxSvg.appendChild(svgEl("text", {
-        x: rightEdge ? (bx - 5) : (bx + 4), y: pad.top + pH - 6,
-        "text-anchor": rightEdge ? "end" : "start",
-        fill: "var(--ink-muted)", "font-family": "var(--font-mono)", "font-size": 9.5
-      }, bt.toFixed(0) + "s 重置"));
+      if (bt < 15) {
+        var labelLeft = d.t2 <= 12.5;
+        sandboxSvg.appendChild(svgEl("text", {
+          x: labelLeft ? (xFor(9.8) - 8) : (bx + 6),
+          y: pad.top + 16,
+          "text-anchor": labelLeft ? "end" : "start",
+          fill: "var(--ink-muted)", "font-family": "var(--font-mono)", "font-size": 9.5
+        }, "10s 重置"));
+      } else {
+        sandboxSvg.appendChild(svgEl("text", {
+          x: bx - 8, y: pad.top + 12,
+          "text-anchor": "end",
+          fill: "var(--ink-muted)", "font-family": "var(--font-mono)", "font-size": 9.5
+        }, "20s 重置"));
+      }
     });
 
     // X ticks
