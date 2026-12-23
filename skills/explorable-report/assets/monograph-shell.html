@@ -79,10 +79,12 @@
   -->
   <script>
     /* INLINE assets/echarts-monograph-theme.js AND assets/monograph-interact.js VERBATIM HERE */
-    /* Guard optional external libraries cleanly:
-       if (typeof window.echarts === "undefined" && window.MonographInteract) {
-         window.MonographInteract.showOfflineNote();
-       }
+    /* Guard optional deferred external libraries inside DOMContentLoaded so defer scripts load first:
+       document.addEventListener("DOMContentLoaded", function () {
+         if (typeof window.echarts === "undefined" && window.MonographInteract) {
+           window.MonographInteract.showOfflineNote();
+         }
+       });
     */
     /* Then attach ONLY topic-specific simulation/chart listeners to monograph:state / monograph:step / monograph:theme */
   </script>

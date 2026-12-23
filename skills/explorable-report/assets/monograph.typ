@@ -32,7 +32,7 @@
     ink-secondary: rgb("#a6a49d"),
     ink-muted: rgb("#787771"),
     accent: rgb("#d46a4e"),
-    accent-soft: rgb("#261d1b"),
+    accent-soft: rgb("#2e201e"),
     secondary: rgb("#7ea1c4"),
     secondary-soft: rgb("#1c242d"),
     hairline: rgb("#2a2d33"),

@@ -86,6 +86,6 @@ When `quiz` is ON, write **exactly 3** closed-ended checks inside `.mg-quiz-list
 ## 5. Offline Resilience & QA Checklist
 
 - Ensure the primary above-the-fold mechanism visual uses zero-dependency Inline SVG/Canvas + native MathML so the essay works immediately even offline.
-- When optional ECharts or KaTeX CDNs are used, guard `typeof window.echarts === "undefined"` (and `typeof window.katex === "undefined"`) and call `window.MonographInteract.showOfflineNote()` so `#mg-offline-note` hydrates in the document's locale (`zh-CN` / `en`) and reveals `.is-visible` cleanly.
+- When optional `defer` ECharts or KaTeX CDNs are used, guard `typeof window.echarts === "undefined"` (and `typeof window.katex === "undefined"`) **inside `DOMContentLoaded`** (so `defer` scripts finish executing first without false offline triggers online) and call `window.MonographInteract.showOfflineNote()` so `#mg-offline-note` hydrates in the document's locale (`zh-CN` / `en`) and reveals `.is-visible` cleanly.
 - Escape dynamic text via `textContent` (never inject untrusted strings into `innerHTML`).
 - Run `node --check` on all scripts and verify zero console errors, zero horizontal overflow, and clean visual polish in both `paper` and `charcoal` themes at `1440×900` and `375×812`.
