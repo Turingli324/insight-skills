@@ -24,12 +24,17 @@ Do **not** reinvent colors, page chrome, or callout boxes from scratch. Copy or 
 
 `monograph.typ` shares the **exact same color palette and typographic hierarchy** as `assets/monograph.css` and `assets/echarts-monograph-theme.js`, so PDF and HTML outputs look like siblings from the same press.
 
-## 2. Built-In Components & Typography Packages
+## 2. Two-Track Register Alignment (`brief` vs `monograph`)
+
+- **`monograph` register** (technical deep dives, scientific mechanisms, ZPD essays): Use `tldr-box`, `margin-row` Tufte marginalia, `Lilaq` / `Fletcher` / `CeTZ` vector diagrams, `booktabs-compare`, and `answer-key-box` when `quiz: on`.
+- **`brief` register** (consumer/lifestyle decision memos, product comparisons, digests): Omit formula bands and `answer-key-box` (`quiz: off`), lead with `tldr-box` as the upfront verdict, use `booktabs-compare` or clean tables for matrices, and only include `kpi-card` when 2–4 real quantitative headline figures exist (never pad with static constants like `O(1)` or status codes).
+
+## 3. Built-In Components & Typography Packages
 
 `monograph.typ` bundles and configures four verified Typst Universe packages (`Typst >= 0.15.0`):
 
 1. **`@preview/gentle-clues:1.3.3`** — Powers `tldr-box(...)` and editorial callout boxes cleanly with native multi-language alignment and zero heavy shadows.
-2. **`@preview/lilaq:0.7.0` (`lq`)** — Pre-styled with a clean monograph grid (`monograph-lilaq-style`). Use `lq.hbar`, `lq.bar`, `lq.plot`, `lq.vlines`, `lq.hlines`, and `lq.place` for real scientific charts with labeled axes and tabular figures.
+2. **`@preview/lilaq:0.7.0` (`lq`)** — Pre-styled with a clean monograph grid (`monograph-lilaq-style`). Use `lq.hbar`, `lq.bar`, `lq.plot`, `lq.vlines`, `lq.hlines`, and `lq.place` for real scientific charts with labeled axes and tabular figures. Direct-label series near endpoints when `<= 3` lines and mute non-focused curves.
 3. **`@preview/fletcher:0.6.0` (`diagram, node, edge`)** — Use for architecture pipelines, state machines, and protocol flows.
    - Tip: Style edge label sizes via `edge("->", text(size: 6.8pt)[label])` (do not pass a `label-size` option).
 4. **`@preview/cetz:0.5.3` (`cetz`)** — Use for chronological milestone timelines, coordinate geometry, and custom vector schematics.
@@ -43,13 +48,13 @@ Ready-made helpers exported by `monograph.typ`:
 - `answer-key-box(items, lang: "zh", theme: "paper")` (inverted high-contrast answer key block)
 - `sources-colophon(entries, lang: "zh", theme: "paper")` (clickable verified source colophon)
 
-## 3. Font & Figure Rules
+## 4. Font & Figure Rules
 
 - Check locally installed fonts with `typst fonts` before compiling so there are zero missing CJK glyphs. `monograph.typ` defaults to `Noto Serif SC` / `Noto Sans SC` / `Cascadia Mono` with clean macOS/Linux/Windows fallbacks.
-- Never write `"图 1:"` or `"Figure 1:"` manually inside `#figure(caption: [...])`—Typst automatically inserts localized figure numbering.
+- Never write `"图 1:"` or `"Figure 1:"` manually inside `#figure(caption: [...])`—Typst automatically inserts localized figure numbering, and figure captions should state a concrete takeaway rather than generic labels.
 - Use Typst markup syntax (`*bold*`, `` `code` ``, `+ numbered item`, `- bullet`), not Markdown `**bold**` (consecutive stars trigger Typst warnings).
 
-## 4. Compilation & Visual QA Loop
+## 5. Compilation & Visual QA Loop
 
 1. Check if `typst` CLI (`>= 0.15.0`) is installed.
 2. Compile both the vector PDF and 180-DPI PNG page previews:

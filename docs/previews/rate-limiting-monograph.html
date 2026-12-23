@@ -1,0 +1,3565 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper" data-register="monograph">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>为什么限流监控一切正常，数据库还是在整点被打爆</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" />
+  <style>
+/* ==========================================================================
+   explorable-report — Locked Editorial Monograph Stylesheet (v1.1.0)
+   Themes: data-theme="paper" (default) | data-theme="charcoal"
+   Registers: data-register="monograph" (default) | data-register="brief"
+   Rule: Models MUST inline or link this file verbatim. Do not invent custom
+   neon palettes, gradient cards, or ad-hoc CSS frameworks on top of it.
+   ========================================================================== */
+
+:root,
+[data-theme="paper"] {
+  --bg-page: #fcfcfb;
+  --bg-surface: #f5f4f0;
+  --bg-elevated: #ffffff;
+  --bg-invert: #141518;
+  --ink-primary: #141518;
+  --ink-secondary: #525760;
+  --ink-muted: #7a7f8a;
+  --ink-invert: #fcfcfb;
+  --rule-strong: #141518;
+  --rule-hairline: #e5e3dc;
+  --accent: #b43620;
+  --accent-soft: #f9ece8;
+  --accent-secondary: #1f446e;
+  --accent-secondary-soft: #ebf1f7;
+  --ok: #25644a;
+  --ok-soft: #eaf4ef;
+  --warn: #9a5b13;
+  --warn-soft: #fbf3e6;
+  --series-muted: #cfd3d9;
+  --shadow-popover: 0 10px 28px rgba(20, 21, 24, 0.12);
+
+  --font-display: "Newsreader", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-serif: var(--font-display);
+  --font-sans: "Inter", "PingFang SC", "Noto Sans SC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  --measure: 660px;
+  --margin-col: 232px;
+  --stage-max: 1040px;
+  --gutter: 44px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+}
+
+[data-theme="charcoal"] {
+  --bg-page: #131416;
+  --bg-surface: #1a1c1f;
+  --bg-elevated: #202327;
+  --bg-invert: #eae8e2;
+  --ink-primary: #eae8e2;
+  --ink-secondary: #a6a49d;
+  --ink-muted: #787771;
+  --ink-invert: #131416;
+  --rule-strong: #d4d1c9;
+  --rule-hairline: #2a2d33;
+  --accent: #d46a4e;
+  --accent-soft: rgba(212, 106, 78, 0.14);
+  --accent-secondary: #7ea1c4;
+  --accent-secondary-soft: rgba(126, 161, 196, 0.12);
+  --ok: #6ea88b;
+  --ok-soft: rgba(110, 168, 139, 0.14);
+  --warn: #c99752;
+  --warn-soft: rgba(201, 151, 82, 0.14);
+  --series-muted: #3e4249;
+  --shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.48);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  line-height: 1.78;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Top Chrome & Reading Progress ───────────────────────────────────────── */
+
+.mg-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--accent);
+  z-index: 90;
+  transition: width 80ms linear;
+}
+
+.mg-topbar {
+  max-width: var(--stage-max);
+  margin: 0 auto;
+  padding: 18px 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.mg-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+}
+
+.mg-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mg-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-xs);
+  padding: 5px 11px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.mg-btn:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.mg-btn.is-active,
+.mg-btn-primary {
+  background: var(--ink-primary);
+  color: var(--ink-invert);
+  border-color: var(--ink-primary);
+}
+
+.mg-btn-primary:hover {
+  opacity: 0.88;
+}
+
+.mg-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── Page Container & Masthead ───────────────────────────────────────────── */
+
+.mg-page {
+  max-width: var(--stage-max);
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+
+[data-register="brief"] .mg-topbar,
+[data-register="brief"] .mg-page {
+  max-width: 780px;
+}
+
+.mg-masthead {
+  max-width: calc(var(--measure) + 100px);
+  padding-bottom: 24px;
+  border-bottom: 1.5px solid var(--rule-strong);
+  margin-bottom: 28px;
+}
+
+.mg-title {
+  margin: 10px 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3.5vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.mg-deck {
+  margin: 0 0 18px;
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  line-height: 1.66;
+  color: var(--ink-secondary);
+}
+
+.mg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+}
+
+/* ── De-boxed Lead Callout, Pull Quote & Editorial Metric Strip ──────────── */
+
+.mg-tldr {
+  max-width: calc(var(--measure) + 100px);
+  background: transparent;
+  border-left: 2.5px solid var(--accent);
+  padding: 2px 0 2px 18px;
+  margin: 0 0 30px;
+}
+
+.mg-tldr-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.mg-tldr p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.72;
+  color: var(--ink-primary);
+}
+
+.mg-pullquote {
+  margin: 26px 0;
+  padding: 14px 0 14px 20px;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  line-height: 1.54;
+  color: var(--ink-primary);
+}
+
+.mg-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px 24px;
+  margin: 0 0 36px;
+}
+
+.mg-kpi {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 12px 0 4px;
+}
+
+.mg-kpi[data-tone="accent"] {
+  border-top-color: var(--accent);
+}
+
+.mg-kpi-label {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+}
+
+.mg-kpi-value,
+.mg-display-num {
+  font-family: var(--font-display);
+  font-size: 2.05rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink-primary);
+}
+
+.mg-kpi[data-tone="accent"] .mg-kpi-value {
+  color: var(--accent);
+}
+
+.mg-kpi-delta {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* ── Brief Register Components ───────────────────────────────────────────── */
+
+.mg-brief-verdict {
+  padding: 18px 0 20px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--rule-hairline);
+  margin: 0 0 28px;
+}
+
+.mg-brief-verdict-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.mg-brief-verdict-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.32rem, 2.4vw, 1.72rem);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink-primary);
+}
+
+.mg-brief-verdict p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--ink-secondary);
+}
+
+.mg-brief-strip {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 0;
+  margin: 0 0 24px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+.mg-brief-strip-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.mg-brief-strip-result {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-actions-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 28px;
+}
+
+.mg-actions-list li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.mg-actions-list li:last-child {
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.mg-action-num {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.25;
+}
+
+/* ── Sections & Tufte Margin Rows ────────────────────────────────────────── */
+
+.mg-section {
+  margin-top: 52px;
+}
+
+[data-register="brief"] .mg-section {
+  margin-top: 40px;
+}
+
+.mg-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule-hairline);
+  margin-bottom: 24px;
+}
+
+.mg-section-num {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+}
+
+.mg-section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.26;
+  color: var(--ink-primary);
+}
+
+.mg-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure)) minmax(0, var(--margin-col));
+  gap: var(--gutter);
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+[data-register="brief"] .mg-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.mg-prose p {
+  margin: 0 0 15px;
+}
+
+.mg-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.mg-prose h3 {
+  margin: 24px 0 8px;
+  font-family: var(--font-sans);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.mg-prose ul,
+.mg-prose ol {
+  margin: 0 0 16px;
+  padding-left: 1.35em;
+}
+
+.mg-prose li {
+  margin-bottom: 6px;
+}
+
+.mg-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule-hairline);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+}
+
+.mg-sidenote {
+  border-left: 1.5px solid var(--rule-hairline);
+  padding: 2px 0 2px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.mg-sidenote-title {
+  display: block;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+/* ── Formula Band (Native MathML or KaTeX, De-boxed) ─────────────────────── */
+
+.mg-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px 28px;
+  margin: 22px 0 30px;
+}
+
+.mg-formula-card {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 14px 0 8px;
+}
+
+.mg-formula-title {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}
+
+.mg-formula-math {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  padding: 6px 0;
+  overflow-x: auto;
+  color: var(--ink-primary);
+}
+
+.mg-formula-math math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", var(--font-display);
+  font-size: 1.04rem;
+}
+
+.mg-formula-note {
+  margin: 6px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+/* ── Frameless Editorial Stage & Charts ──────────────────────────────────── */
+
+.mg-stage {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  padding: 24px 0;
+  margin: 28px 0 34px;
+}
+
+.mg-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.mg-stage-title,
+.mg-takeaway-head {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink-primary);
+}
+
+.mg-stage-sub {
+  margin: 4px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.mg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-stage-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--rule-hairline);
+  margin-bottom: 16px;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+.mg-verdict-bar {
+  background: transparent;
+  border-left: 2.5px solid var(--accent-secondary);
+  padding: 4px 0 4px 14px;
+  margin: 0 0 16px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--ink-primary);
+}
+
+.mg-verdict-bar[data-alert="danger"] {
+  border-left-color: var(--accent);
+}
+
+.mg-chart {
+  width: 100%;
+  height: 310px;
+}
+
+.mg-chart-sm {
+  width: 100%;
+  height: 230px;
+}
+
+.mg-caption {
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.mg-offline-note {
+  display: none;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  background: var(--warn-soft);
+  border-left: 2.5px solid var(--warn);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--ink-primary);
+}
+
+.mg-offline-note.is-visible {
+  display: block;
+}
+
+/* ── Cutout Illustration + Margin Leader Labels ──────────────────────────── */
+
+.mg-cutout-figure {
+  position: relative;
+  margin: 28px 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.mg-cutout-stage {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 180px;
+  gap: 16px;
+  align-items: center;
+}
+
+.mg-cutout-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.mg-cutout-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.mg-cutout-label {
+  padding-top: 6px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.mg-cutout-label strong {
+  display: block;
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+/* ── Annotated Code Block (De-boxed) ─────────────────────────────────────── */
+
+.mg-code-annotated {
+  margin: 24px 0 28px;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  padding: 14px 0;
+}
+
+.mg-code-line {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 3px 6px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.mg-code-line:hover,
+.mg-code-line.is-active {
+  background: var(--bg-surface);
+}
+
+.mg-code-ln {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-code-src {
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-feature-settings: "zero" 1;
+}
+
+.mg-code-note {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.mg-code-line.is-active .mg-code-note {
+  color: var(--accent);
+}
+
+/* ── Declarative Primitive 1: data-scrub Inline Draggable Numerals ───────── */
+
+[data-scrub] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-bottom: 1.5px dotted var(--accent);
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+[data-scrub]:hover,
+[data-scrub]:focus-visible,
+[data-scrub].is-scrubbing {
+  background: var(--accent);
+  color: #ffffff;
+  border-bottom-color: transparent;
+  outline: none;
+}
+
+[data-scrub]::after {
+  content: "↔";
+  font-size: 0.72em;
+  opacity: 0.65;
+  margin-left: 2px;
+}
+
+[data-bind] {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+  color: var(--ink-primary);
+}
+
+/* ── Declarative Primitive 2: data-scrolly & data-focus ──────────────────── */
+
+.mg-scrolly {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+  margin: 28px 0 36px;
+}
+
+.mg-scrolly-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mg-scrolly-step {
+  min-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 0 18px 18px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--rule-hairline);
+  cursor: pointer;
+  transition: border-color 150ms ease, opacity 150ms ease;
+  opacity: 0.42;
+}
+
+.mg-scrolly-step.is-active {
+  opacity: 1;
+  border-left-color: var(--accent);
+}
+
+.mg-scrolly-step-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-scrolly-step h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-primary);
+}
+
+.mg-scrolly-step p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.66;
+  color: var(--ink-secondary);
+}
+
+.mg-scrolly-graphic {
+  position: sticky;
+  top: 28px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 18px 0 10px;
+}
+
+[data-focus] {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--accent-secondary);
+  border-bottom: 1.5px dotted var(--accent-secondary);
+  cursor: pointer;
+  padding: 0 2px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+[data-focus]:hover,
+[data-focus].is-focused {
+  background: var(--accent-secondary-soft);
+  color: var(--ink-primary);
+}
+
+.mg-focus-dim {
+  opacity: 0.28;
+  transition: opacity 160ms ease;
+}
+
+.mg-focus-hit {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: outline-color 160ms ease;
+}
+
+/* ── Booktabs Hairline Table & De-boxed Compare Grid ─────────────────────── */
+
+.mg-table-wrap {
+  overflow-x: auto;
+  margin: 22px 0 30px;
+}
+
+table.mg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.87rem;
+  line-height: 1.58;
+}
+
+table.mg-table thead th {
+  text-align: left;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-top: 1.5px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--ink-primary);
+}
+
+table.mg-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule-hairline);
+  vertical-align: top;
+  color: var(--ink-secondary);
+}
+
+table.mg-table tbody tr:last-child td {
+  border-bottom: 1.5px solid var(--rule-strong);
+}
+
+.mg-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px 32px;
+  margin: 22px 0 30px;
+}
+
+.mg-compare-col {
+  padding: 14px 0 6px;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  background: transparent;
+}
+
+.mg-compare-col.is-after {
+  border-top: 2px solid var(--accent);
+}
+
+.mg-compare-col h4 {
+  margin: 0 0 10px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mg-compare-col.is-after h4 {
+  color: var(--accent);
+}
+
+.mg-compare-col ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-family: var(--font-sans);
+  font-size: 0.87rem;
+  line-height: 1.66;
+  color: var(--ink-secondary);
+}
+
+/* ── Declarative Primitive 3: Active Prediction & "You Draw It" Quiz ───── */
+
+.mg-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 20px 0 32px;
+}
+
+.mg-quiz-card {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 20px 0 8px;
+}
+
+.mg-quiz-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.mg-quiz-prompt {
+  margin: 0 0 14px;
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink-primary);
+}
+
+.mg-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-quiz-opt {
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  color: var(--ink-primary);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-xs);
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.mg-quiz-opt:hover:not(:disabled) {
+  border-color: var(--ink-primary);
+  background: var(--bg-surface);
+}
+
+.mg-quiz-opt.is-correct {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ink-primary);
+}
+
+.mg-quiz-opt.is-wrong {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink-primary);
+}
+
+.mg-quiz-predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.mg-quiz-predict input[type="range"] {
+  flex: 1 1 200px;
+  accent-color: var(--accent);
+}
+
+.mg-quiz-guess-readout {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 72px;
+  color: var(--accent);
+}
+
+.mg-quiz-draw-wrap {
+  margin: 8px 0 4px;
+}
+
+.mg-quiz-draw-svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-quiz-draw-bar-guess {
+  transition: y 120ms ease, height 120ms ease;
+}
+
+.mg-quiz-draw-bar-actual {
+  transition: y 420ms cubic-bezier(0.22, 1, 0.36, 1), height 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.mg-quiz-draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.mg-quiz-reveal {
+  display: none;
+  margin-top: 14px;
+  padding: 10px 0 10px 16px;
+  border-left: 2.5px solid var(--ok);
+  font-family: var(--font-sans);
+  font-size: 0.87rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.mg-quiz-reveal.is-open {
+  display: block;
+}
+
+.mg-quiz-reveal.is-wrong {
+  border-left-color: var(--accent);
+}
+
+.mg-quiz-verdict {
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 4px;
+}
+
+/* ── Declarative Primitive 4: data-cite Floating Archival Citation Card ──── */
+
+[data-cite] {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+  line-height: 1;
+  vertical-align: super;
+  color: var(--accent);
+  padding: 1px 4px;
+  margin: 0 1px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent);
+}
+
+[data-cite]:hover,
+[data-cite]:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.mg-cite-popover {
+  position: fixed;
+  z-index: 120;
+  width: min(360px, calc(100vw - 24px));
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  border: 1px solid var(--rule-strong);
+  border-top: 2.5px solid var(--accent);
+  box-shadow: var(--shadow-popover);
+  padding: 13px 15px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  display: none;
+}
+
+.mg-cite-popover.is-open {
+  display: block;
+}
+
+.mg-cite-pop-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.mg-cite-pop-title {
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 6px;
+}
+
+.mg-cite-pop-excerpt {
+  color: var(--ink-secondary);
+  margin: 0 0 8px;
+}
+
+.mg-cite-pop-link {
+  color: var(--accent-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  word-break: break-all;
+}
+
+/* ── Sources Colophon (Compact in brief register) ────────────────────────── */
+
+.mg-sources {
+  margin-top: 52px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-strong);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+[data-register="brief"] .mg-sources {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-hairline);
+  font-size: 0.8rem;
+}
+
+.mg-sources h2 {
+  margin: 0 0 12px;
+  font-size: 0.94rem;
+  color: var(--ink-primary);
+}
+
+.mg-sources ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.mg-sources li {
+  margin-bottom: 7px;
+}
+
+.mg-sources a {
+  color: var(--accent-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Responsive & Print ──────────────────────────────────────────────────── */
+
+@media (max-width: 960px) {
+  .mg-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .mg-sidenote {
+    background: var(--bg-surface);
+    padding: 10px 14px;
+  }
+
+  .mg-scrolly {
+    grid-template-columns: 1fr;
+  }
+
+  .mg-scrolly-step {
+    min-height: auto;
+    padding: 14px 0 14px 16px;
+  }
+
+  .mg-scrolly-graphic {
+    position: static;
+  }
+
+  .mg-cutout-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .mg-page {
+    padding: 24px 16px 64px;
+  }
+
+  .mg-topbar {
+    padding: 14px 16px 10px;
+  }
+
+  .mg-stage {
+    padding: 18px 0;
+  }
+
+  .mg-code-line {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .mg-code-note {
+    grid-column: 2;
+    padding-bottom: 6px;
+  }
+}
+
+@media print {
+  [data-theme="charcoal"] {
+    --bg-page: #ffffff;
+    --bg-surface: #f5f5f5;
+    --bg-elevated: #ffffff;
+    --ink-primary: #111111;
+    --ink-secondary: #333333;
+    --ink-muted: #555555;
+    --rule-strong: #111111;
+    --rule-hairline: #cccccc;
+  }
+
+  .mg-progress,
+  .mg-topbar-actions,
+  .mg-cite-popover {
+    display: none !important;
+  }
+
+  .mg-quiz-reveal {
+    display: block !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="mg-progress" aria-hidden="true"></div>
+
+  <header class="mg-topbar">
+    <span class="mg-kicker">ZPD EXPLORABLE MONOGRAPH · DISTRIBUTED RATE LIMITING</span>
+    <div class="mg-topbar-actions">
+      <button type="button" class="mg-btn" data-theme-toggle></button>
+    </div>
+  </header>
+
+  <main class="mg-page">
+    <section class="mg-masthead">
+      <div class="mg-kicker">DISTRIBUTED SYSTEMS · BOUNDARY FAILURE</div>
+      <h1 class="mg-title">为什么限流监控一切正常，数据库还是在整点被打爆</h1>
+      <p class="mg-deck">监控面板写着每分钟刚好 600 次请求、零告警，但每到 :00 秒整点，下游数据库连接池就瞬间耗尽。</p>
+      <div class="mg-meta">
+        <span>2026-12-24</span>
+        <span>机制深度专刊</span>
+        <span>已核验 Stripe · Cloudflare · Redis 一手来源</span>
+      </div>
+    </section>
+
+    <aside class="mg-tldr">
+      <span class="mg-tldr-label">核心机制</span>
+      <p>固定窗口把时间切成互不连通的孤岛：只要两波突发贴在窗口交界线两侧，任意 0.4 秒内就能合法放行 2 倍配额，而监控均值依然显示 100% 合规。</p>
+    </aside>
+
+    <!-- Above-the-fold 60fps Living State-Machine Theater -->
+    <section class="mg-stage" aria-label="窗口交界处三种限流器状态机">
+      <div class="mg-stage-head">
+        <div>
+          <h2 class="mg-takeaway-head">从 9.8 秒到 10.2 秒：窗口交界瞬间的三条内部状态通道</h2>
+          <p class="mg-stage-sub">配额 10 次 / 10 秒。观察 10.0 秒重置界线处，三套限流器的计数、桶余量与时间戳队列如何分叉。</p>
+        </div>
+        <div class="mg-controls">
+          <span class="mg-kicker" id="theater-clock">t = 9.50s</span>
+          <button type="button" class="mg-btn" id="theater-play-btn">暂停</button>
+          <button type="button" class="mg-btn" id="theater-replay-btn">重放 9.5s→10.5s</button>
+        </div>
+      </div>
+      <svg id="theater-svg" viewBox="0 0 860 312" style="width:100%;height:auto;display:block;"></svg>
+      <p class="mg-caption">绿色圆点为放行请求（HTTP 200），朱红实心圆点与 × 标记分别为越界放行或 429 拦截。固定窗口在 10.0s 归零重置，把前后两波全部放进下游。</p>
+    </section>
+
+    <!-- Section 01 -->
+    <section class="mg-section" id="sec-math">
+      <div class="mg-section-head">
+        <span class="mg-section-num">01</span>
+        <h2>边界倍增的数学根源</h2>
+      </div>
+
+      <div class="mg-row">
+        <div class="mg-prose">
+          <p>按固定日历刻度重置计数器的做法看似直观<a href="#src-s1" data-cite="s1">[1]</a>。设每个 <span data-scrub="windowSec" data-min="5" data-max="30" data-step="5" data-value="10" data-unit="s">10s</span> 窗口配额为 <span data-scrub="capacity" data-min="4" data-max="24" data-step="1" data-value="10" data-unit=" req">10 req</span>，算法只保证单个离散区间 <code class="mono">[kT, (k+1)T)</code> 内请求数不超过 <code>C</code>。</p>
+          <p>但下游数据库面对的是连续时间轴，而不是离散日历格。一旦客户端在第 9.8 秒打满 <code>C</code> 次，又在 10.2 秒立即打满下一窗口的 <code>C</code> 次，任意跨界滚动窗口都会承接 <code>2C</code> 次真实并发。</p>
+        </div>
+        <aside class="mg-sidenote">
+          <span class="mg-sidenote-title">为何监控毫无察觉</span>
+          常见时序监控按 10 秒或 1 分钟聚合计数，恰好与固定窗口对齐。9.8s 的 10 次与 10.2s 的 10 次被拆进两个柱子，仪表盘只看到两条平缓的 100% 合规线。
+        </aside>
+      </div>
+
+      <div class="mg-formula-grid">
+        <div class="mg-formula-card">
+          <div class="mg-formula-title">固定窗口跨界最坏突发上界</div>
+          <div class="mg-formula-math">
+            <math display="block">
+              <msub><mi>N</mi><mi>max</mi></msub>
+              <mo>=</mo>
+              <mn>2</mn><mi>C</mi>
+              <mspace width="0.6em" />
+              <mtext>(跨越单个边界 </mtext>
+              <mi>t</mi><mo>=</mo><mi>k</mi><mi>T</mi>
+              <mtext>)</mtext>
+            </math>
+          </div>
+          <p class="mg-formula-note">当突发紧贴边界两侧到达时，实际局部瞬时吞吐翻倍，与窗口大小 T 无关。</p>
+        </div>
+
+        <div class="mg-formula-card">
+          <div class="mg-formula-title">令牌桶连续时间包络约束</div>
+          <div class="mg-formula-math">
+            <math display="block">
+              <mi>A</mi><mo>(</mo><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>t</mi><mn>2</mn></msub><mo>)</mo>
+              <mo>≤</mo>
+              <mi>B</mi><mo>+</mo><mi>r</mi><mo>·</mo><mo>(</mo><msub><mi>t</mi><mn>2</mn></msub><mo>−</mo><msub><mi>t</mi><mn>1</mn></msub><mo>)</mo>
+            </math>
+          </div>
+          <p class="mg-formula-note">任意区间放行量只取决于桶容量 B 与匀速补充率 r，不存在整点归零跳变。</p>
+        </div>
+
+        <div class="mg-formula-card">
+          <div class="mg-formula-title">Cloudflare 加权滑动窗口估算</div>
+          <div class="mg-formula-math">
+            <math display="block">
+              <msub><mi>W</mi><mi>est</mi></msub>
+              <mo>=</mo>
+              <msub><mi>C</mi><mi>prev</mi></msub>
+              <mo>·</mo>
+              <mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mo>Δ</mo><mi>t</mi></mrow><mi>T</mi></mfrac><mo>)</mo>
+              <mo>+</mo>
+              <msub><mi>C</mi><mi>curr</mi></msub>
+            </math>
+          </div>
+          <p class="mg-formula-note">仅用两个整数按重叠比例折算上一窗口流量，以 O(1) 内存逼近精确滑窗<a href="#src-s2" data-cite="s2">[2]</a>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: Scrollytelling -->
+    <section class="mg-section" id="sec-scrolly">
+      <div class="mg-section-head">
+        <span class="mg-section-num">02</span>
+        <h2>从 9.8 秒到 10.2 秒，四条曲线如何分叉</h2>
+      </div>
+
+      <div class="mg-scrolly" data-scrolly="story">
+        <div class="mg-scrolly-steps">
+          <article class="mg-scrolly-step" data-scrolly-step="step-1">
+            <div class="mg-scrolly-step-tag">01 · 9.8 秒首波突发</div>
+            <h4>四套算法在窗口前半段完全一致</h4>
+            <p>第一波 10 次请求在 9.8 秒瞬间打入。由于配额为 10 次，无论是<span data-focus="fixed-window">固定窗口</span>、<span data-focus="weighted-count">Cloudflare 加权计数</span>、<span data-focus="token-bucket">令牌桶</span>还是<span data-focus="sliding-log">滑动日志</span>，全部放行这 10 次合法请求。</p>
+          </article>
+
+          <article class="mg-scrolly-step" data-scrolly-step="step-2">
+            <div class="mg-scrolly-step-tag">02 · 10.0 秒边界归零</div>
+            <h4>固定窗口瞬间失忆，把第二波全数放行</h4>
+            <p>时钟跨过 10.0 秒整点，<span data-focus="fixed-window">固定窗口</span>将历史清零。10.2 秒涌入的另外 10 次请求被视作“全新周期”，在 0.4 秒跨度内向数据库连续砸出 20 次请求。</p>
+          </article>
+
+          <article class="mg-scrolly-step" data-scrolly-step="step-3">
+            <div class="mg-scrolly-step-tag">03 · 连续时间约束</div>
+            <h4>令牌桶靠稳态速率削峰，滑动日志精确拦截</h4>
+            <p>9.8 秒刚把桶内 10 枚令牌抽干，到 10.2 秒只来得及补充 0.4 枚，<span data-focus="token-bucket">令牌桶</span>立即拒掉其余请求；<span data-focus="sliding-log">滑动日志</span>在滚动 10 秒区间内数出 10 条旧记录，同样守住上限。</p>
+          </article>
+
+          <article class="mg-scrolly-step" data-scrolly-step="step-4">
+            <div class="mg-scrolly-step-tag">04 · O(1) 工程折中</div>
+            <h4>Cloudflare 加权计数仅凭两个整数截断攻击</h4>
+            <p>10.2 秒时新窗口仅过去了 2%，<span data-focus="weighted-count">加权计数</span>把上一窗口的 10 次按 98% 权重折算为 9.8，最多再放 1 次即触发 429，不存时间戳也几乎消除了整点倍增<a href="#src-s2" data-cite="s2">[2]</a>。</p>
+          </article>
+        </div>
+
+        <div class="mg-scrolly-graphic">
+          <h3 class="mg-takeaway-head">边界跨度 0.4 秒内的 10 秒滚动累计放行量</h3>
+          <p class="mg-stage-sub" id="scrolly-status">9.8 秒第一波突发：四套算法均放行 10 次，此时配额看似完全受控。</p>
+          <svg id="scrolly-svg" viewBox="0 0 580 310" style="width:100%;height:auto;display:block;margin-top:12px;"></svg>
+          <p class="mg-caption">滚动页面或点击左侧叙事步骤，以及悬停文中的蓝色算法词条，都会单独高亮对应曲线并淡化背景对比组。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 03: Direct-Manipulation Sandbox -->
+    <section class="mg-section" id="sec-sandbox">
+      <div class="mg-section-head">
+        <span class="mg-section-num">03</span>
+        <h2>直接操作沙盒：把第二波拖过边界，亲手制造或消除倍增</h2>
+      </div>
+
+      <section class="mg-stage">
+        <div class="mg-stage-head">
+          <div>
+            <h3 class="mg-takeaway-head">拖动图表中的红色竖线或下方行内参数，实时观察 2 倍穿透区与 200/429 条码流</h3>
+            <p class="mg-stage-sub">第一波固定在 9.8 秒打满配额 C；向右或向左拖动第二波时刻 t₂（9.9s–20.5s），观察穿透区如何出现与消失。</p>
+          </div>
+        </div>
+
+        <div class="mg-stage-controls-bar">
+          <div>
+            配额 C = <span data-scrub="capacity" data-min="4" data-max="24" data-step="1" data-value="10" data-unit=" req">10 req</span>
+            &nbsp;·&nbsp;
+            补充速率 r = <span data-scrub="refillRate" data-min="1" data-max="6" data-step="1" data-value="1" data-unit=" req/s">1 req/s</span>
+            &nbsp;·&nbsp;
+            桶容量 B = <span data-scrub="burstCap" data-min="2" data-max="20" data-step="1" data-value="10" data-unit=" req">10 req</span>
+          </div>
+          <div>
+            第二波突发时刻 t₂ = <span data-scrub="burst2Time" data-min="9.9" data-max="20.5" data-step="0.1" data-value="10.2" data-unit="s">10.2s</span>
+          </div>
+        </div>
+
+        <div class="mg-verdict-bar" id="sandbox-verdict" data-alert="danger"></div>
+        <svg id="sandbox-svg" viewBox="0 0 860 356" style="width:100%;height:auto;display:block;"></svg>
+        <p class="mg-caption">上方折线为四套算法在任意 10 秒滚动窗口内的累计放行量；底部条码带直接展示每一波到达请求中 HTTP 200（绿）与 HTTP 429（红）的逐请求裁决结果。</p>
+      </section>
+    </section>
+
+    <!-- Section 04: Production Reality -->
+    <section class="mg-section" id="sec-production">
+      <div class="mg-section-head">
+        <span class="mg-section-num">04</span>
+        <h2>生产环境的真实代价：Redis 内存膨胀与原子化实现</h2>
+      </div>
+
+      <div class="mg-row">
+        <div class="mg-prose">
+          <p>滑动日志虽然消除了边界穿透，但它要求在 Redis 有序集合（<code>ZSET</code>）中为每次请求保存一条带唯一成员名的记录<a href="#src-s3" data-cite="s3">[3]</a>。当活跃用户数与单窗口配额同时放大时，限流器本身就会成为集群里最先触发 OOM 的组件。</p>
+        </div>
+        <aside class="mg-sidenote">
+          <span class="mg-sidenote-title">工程选型铁律</span>
+          需要绝对精确计数且单个 Key QPS 很低（如支付/短信验证码）时选滑动日志；网关层保护百万级高并发 Key 时，优先选加权滑动窗口或 Redis 令牌桶。
+        </aside>
+      </div>
+
+      <div class="mg-table-wrap">
+        <table class="mg-table">
+          <thead>
+            <tr>
+              <th>限流算法</th>
+              <th>单 Key 内存复杂度</th>
+              <th>跨界最坏突发</th>
+              <th>分布式原子实现成本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>固定窗口</strong></td>
+              <td>O(1) · 1 个整数</td>
+              <td>2.0× 配额</td>
+              <td>单条 INCR + EXPIRE</td>
+            </tr>
+            <tr>
+              <td><strong>Cloudflare 加权滑动窗口</strong></td>
+              <td>O(1) · 2 个整数</td>
+              <td>≈ 1.0–1.1×（均匀流）</td>
+              <td>读取上一窗口并 INCR 当前窗口</td>
+            </tr>
+            <tr>
+              <td><strong>令牌桶</strong></td>
+              <td>O(1) · 令牌数 + 时间戳</td>
+              <td>受限于桶容量 B</td>
+              <td>需 Lua 脚本保障读-算-写原子性</td>
+            </tr>
+            <tr>
+              <td><strong>滑动日志 (ZSET)</strong></td>
+              <td>O(C) · 存满 C 条时间戳</td>
+              <td>严格 1.0× 配额</td>
+              <td>需 Lua 执行清理、计数与写入</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="mg-stage">
+        <div class="mg-stage-head">
+          <div>
+            <h3 class="mg-takeaway-head">当配额与 Key 规模同时增长，滑动日志 O(N·C) 如何率先击穿 16 GB 内存红线</h3>
+            <p class="mg-stage-sub">拖动下方活跃 Key 数与单窗口配额，比较 ZSET 滑动日志与 O(N) 算法在单节点 Redis 上的内存开销。</p>
+          </div>
+        </div>
+        <div class="mg-stage-controls-bar">
+          <div>
+            活跃 Key 规模 = <span data-scrub="activeKeys" data-min="10" data-max="500" data-step="10" data-value="100" data-unit=" 万">100 万</span>
+            &nbsp;·&nbsp;
+            单 Key 窗口配额 C = <span data-scrub="memQuota" data-min="10" data-max="500" data-step="10" data-value="100" data-unit=" req">100 req</span>
+          </div>
+        </div>
+        <div class="mg-verdict-bar" id="memory-verdict"></div>
+        <svg id="memory-svg" viewBox="0 0 860 205" style="width:100%;height:auto;display:block;"></svg>
+      </section>
+
+      <div class="mg-row">
+        <div class="mg-prose">
+          <h3>为什么令牌桶必须封装在 12 行 Redis Lua 脚本里</h3>
+          <p>若在应用层先 <code>GET</code> 余额、计算补充令牌后再 <code>SET</code> 回去，两个并发请求会同时读到同一枚剩余令牌并双双放行（check-then-act 竞态）。利用 Redis 单线程执行 Lua 脚本的特性<a href="#src-s4" data-cite="s4">[4]</a>，把读取、补发、扣减与过期设置合并为一次不可分割的原子操作（点击任意代码行查看注释）：</p>
+        </div>
+        <aside class="mg-sidenote">
+          <span class="mg-sidenote-title">Fail-Open 降级原则</span>
+          Stripe 在生产实践中的核心建议是：限流中间件一旦连不上 Redis 或超时，必须捕获异常并放行核心请求，不能让限流器成为全站单点故障。<a href="#src-s1" data-cite="s1">[1]</a>
+        </aside>
+      </div>
+
+      <div class="mg-code-annotated" aria-label="12行 Redis Lua 原子令牌桶">
+        <div class="mg-code-line is-active"><span class="mg-code-ln">01</span><code class="mg-code-src">local key = KEYS[1]</code><span class="mg-code-note">每个限流维度对应单个 Hash Key</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">02</span><code class="mg-code-src">local cap, rate = tonumber(ARGV[1]), tonumber(ARGV[2])</code><span class="mg-code-note">传入桶容量 B 与每秒补充速率 r</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">03</span><code class="mg-code-src">local now = tonumber(ARGV[3])</code><span class="mg-code-note">服务端当前毫秒时间戳，避免多机时钟漂移</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">04</span><code class="mg-code-src">local data = redis.call("HMGET", key, "tokens", "ts")</code><span class="mg-code-note">单次原子读取当前余量与上次更新时间</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">05</span><code class="mg-code-src">local tokens = tonumber(data[1]) or cap</code><span class="mg-code-note">首次访问初始化为满桶容量</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">06</span><code class="mg-code-src">local last = tonumber(data[2]) or now</code><span class="mg-code-note">避免冷启动出现负时间差</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">07</span><code class="mg-code-src">tokens = math.min(cap, tokens + (now - last) / 1000 * rate)</code><span class="mg-code-note">惰性补发：按真实经过时间线性回血，封顶于 cap</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">08</span><code class="mg-code-src">if tokens &lt; 1 then return {0, 0} end</code><span class="mg-code-note">不足 1 枚直接返回拒绝（429），不写入额外状态</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">09</span><code class="mg-code-src">tokens = tokens - 1</code><span class="mg-code-note">放行并扣除 1 枚令牌</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">10</span><code class="mg-code-src">redis.call("HMSET", key, "tokens", tokens, "ts", now)</code><span class="mg-code-note">在同一单线程周期内写回新状态，杜绝并发超发</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">11</span><code class="mg-code-src">redis.call("EXPIRE", key, math.ceil(cap / rate) * 2)</code><span class="mg-code-note">设置自动过期 TTL，闲置用户不长期占用内存</span></div>
+        <div class="mg-code-line"><span class="mg-code-ln">12</span><code class="mg-code-src">return {1, math.floor(tokens)}</code><span class="mg-code-note">返回放行标志 1 与剩余整数配额供响应头使用</span></div>
+      </div>
+    </section>
+
+    <!-- Section 05: Active Comprehension Check -->
+    <section class="mg-section" id="sec-quiz">
+      <div class="mg-section-head">
+        <span class="mg-section-num">05</span>
+        <h2>原理检验：先独立预测，再揭晓机制</h2>
+      </div>
+
+      <div class="mg-quiz-list">
+        <article class="mg-quiz-card" data-quiz="q1">
+          <div class="mg-quiz-meta">Q1 · 由你绘制预测 (YOU DRAW IT)</div>
+          <p class="mg-quiz-prompt">固定窗口限额为 C = 10 次 / 10 秒。9.8 秒时刚打满 10 次；若 10.2 秒时再涌入 10 次，在 [9.8s, 10.2s] 这 0.4 秒内固定窗口总共会放行多少次请求？请拖动虚线柱预测高度：</p>
+          <div class="mg-quiz-draw-wrap" data-quiz-draw
+               data-min="0" data-max="25" data-step="1" data-initial="10"
+               data-target="20" data-tolerance="1" data-unit=" 次"
+               data-baseline="10" data-baseline-label="限额 C = 10 次"
+               data-context-bars='[{"label":"9.0s前","value":0},{"label":"9.8s首波","value":10}]'
+               data-predict-label="0.4s跨界总放行" data-actual-label="实际峰值: 20 次 (2.0×)">
+          </div>
+          <div class="mg-quiz-reveal">
+            <div class="mg-quiz-verdict"></div>
+            10.0 秒窗口重置后，计数器归零，10.2 秒的 10 次请求全部属于新周期。跨界 0.4 秒内共放行 10 + 10 = 20 次，刚好达到配额的 2 倍。
+          </div>
+        </article>
+
+        <article class="mg-quiz-card" data-quiz="q2">
+          <div class="mg-quiz-meta">Q2 · 边界误差方向诊断</div>
+          <p class="mg-quiz-prompt">Cloudflare 加权滑动窗口假设“上一窗口的请求均匀分布”。如果上一个 10 秒窗口的 10 次请求全挤在最后 0.1 秒（9.9s），而在新窗口第 1.0 秒又来了 2 次请求，加权公式算出的估算值会比真实滑窗计数怎样？</p>
+          <div class="mg-quiz-options">
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="false">偏大：公式会高估上一窗口的残留影响并误杀新请求</button>
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="true">偏小：公式按 90% 权重折算为 9 次，但真实 10 秒滑窗内其实还躺着全部 10 次</button>
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="false">完全相等：只要窗口长度 T 相同就不会出现任何偏差</button>
+          </div>
+          <div class="mg-quiz-reveal">
+            <div class="mg-quiz-verdict"></div>
+            当旧窗口流量极端集中在末尾、但新请求距离旧窗口已推进 10% 时，线性权重把 10 次折成 9 次，从而比真实 10 次低估了 1 次。这正是加权计数用 O(1) 空间换来的可控近似误差。
+          </div>
+        </article>
+
+        <article class="mg-quiz-card" data-quiz="q3">
+          <div class="mg-quiz-meta">Q3 · 生产架构选型</div>
+          <p class="mg-quiz-prompt">API 网关需要保护 300 万个独立用户 Key，每个 Key 每分钟配额为 300 次，单台 Redis 内存预算上限为 16 GB。下列哪套方案不会在满负荷时触发内存溢出？</p>
+          <div class="mg-quiz-options">
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="false">Redis ZSET 滑动日志，精确记录每条请求的毫秒时间戳</button>
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="true">Cloudflare 加权滑动窗口或 Redis Lua 令牌桶（每 Key 恒定 O(1) 占用）</button>
+            <button type="button" class="mg-quiz-opt" data-quiz-option data-correct="false">为每个用户维护一条长度为 300 的 Redis List 队列</button>
+          </div>
+          <div class="mg-quiz-reveal">
+            <div class="mg-quiz-verdict"></div>
+            300 万 Key × 300 条记录约等于 9 亿条 ZSET 或 List 元素，单内存开销就会突破 60 GB；而 O(1) 方案仅需约 300–400 MB，留出充裕的安全余量。
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="mg-sources">
+      <h2>核验一手来源（Verified Primary Sources）</h2>
+      <ol id="mg-sources-list">
+        <li id="src-s1">Stripe Engineering — <a href="https://stripe.com/blog/scaling-your-api-with-rate-limiters" target="_blank" rel="noopener noreferrer">Scaling your API with rate limiters</a> (2017-03-30)</li>
+        <li id="src-s2">Cloudflare Blog — <a href="https://blog.cloudflare.com/how-we-built-rate-limiting-capable-of-scaling-to-millions-of-domains/" target="_blank" rel="noopener noreferrer">How we built rate limiting capable of scaling to millions of domains</a> (2017-06-07)</li>
+        <li id="src-s3">Redis Glossary — <a href="https://redis.io/glossary/rate-limiting/" target="_blank" rel="noopener noreferrer">Rate limiting patterns and memory trade-offs in Redis</a></li>
+        <li id="src-s4">Redis Docs — <a href="https://redis.io/docs/latest/develop/interact/programmability/eval-intro/" target="_blank" rel="noopener noreferrer">Programmability and atomic Lua scripting in Redis</a></li>
+      </ol>
+    </footer>
+  </main>
+
+  <script type="application/json" id="monograph-sources">
+    [
+      {
+        "id": "s1",
+        "label": "Stripe Engineering — Scaling your API with rate limiters",
+        "url": "https://stripe.com/blog/scaling-your-api-with-rate-limiters",
+        "publishedAt": "2017-03-30",
+        "keyExcerpt": "Stripe 使用 Redis 实现请求限流与并发控制，并通过异常捕获确保限流依赖故障时 Fail-Open 不拖垮核心支付接口。"
+      },
+      {
+        "id": "s2",
+        "label": "Cloudflare Blog — Rate limiting at edge scale",
+        "url": "https://blog.cloudflare.com/how-we-built-rate-limiting-capable-of-scaling-to-millions-of-domains/",
+        "publishedAt": "2017-06-07",
+        "keyExcerpt": "Cloudflare 放弃存全量时间戳的滑窗日志与易受整点尖峰攻击的固定窗口，改用仅两个整数字段的加权滑动窗口近似算法。"
+      },
+      {
+        "id": "s3",
+        "label": "Redis Glossary — Rate limiting patterns",
+        "url": "https://redis.io/glossary/rate-limiting/",
+        "publishedAt": "2025-01-01",
+        "keyExcerpt": "Redis 官方对比了固定窗口、滑动日志（ZSET O(C) 内存开销）与滑动计数/令牌桶的准确性与内存权衡。"
+      },
+      {
+        "id": "s4",
+        "label": "Redis Docs — Lua scripting atomicity",
+        "url": "https://redis.io/docs/latest/develop/interact/programmability/eval-intro/",
+        "publishedAt": "2025-01-01",
+        "keyExcerpt": "Redis 保证单次 Lua 脚本执行全程原子化，不会在检查余量与写回状态之间插入其他客户端命令。"
+      }
+    ]
+  </script>
+
+  <script>
+/* ==========================================================================
+   explorable-report — Locked ECharts Editorial Themes (v1.1.0)
+   Registers "monograph-paper" and "monograph-charcoal" matching monograph.css
+   and Typst Lilaq vector plots. Zero neon glows, zero default rainbow hues.
+   ========================================================================== */
+(function (global) {
+  var fontSans = '"Inter", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif';
+  var fontMono = '"JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+
+  var PALETTES = {
+    paper: {
+      ink: "#141518",
+      secondary: "#525760",
+      muted: "#7a7f8a",
+      hairline: "#e5e3dc",
+      surface: "#f5f4f0",
+      bgElevated: "#ffffff",
+      accent: "#b43620",
+      accentSecondary: "#1f446e",
+      ok: "#25644a",
+      warn: "#9a5b13",
+      seriesMuted: "#cfd3d9"
+    },
+    charcoal: {
+      ink: "#eae8e2",
+      secondary: "#a6a49d",
+      muted: "#787771",
+      hairline: "#2a2d33",
+      surface: "#1a1c1f",
+      bgElevated: "#202327",
+      accent: "#d46a4e",
+      accentSecondary: "#7ea1c4",
+      ok: "#6ea88b",
+      warn: "#c99752",
+      seriesMuted: "#3e4249"
+    }
+  };
+
+  function registerMonographThemes(echartsLib) {
+    if (!echartsLib || typeof echartsLib.registerTheme !== "function") return;
+
+    echartsLib.registerTheme("monograph-paper", {
+      color: ["#b43620", "#1f446e", "#25644a", "#8a5a18", "#6d597a", "#7a7f8a"],
+      backgroundColor: "transparent",
+      textStyle: {
+        fontFamily: fontSans,
+        color: "#141518"
+      },
+      title: {
+        textStyle: { color: "#141518", fontWeight: 700, fontSize: 13, fontFamily: fontSans },
+        subtextStyle: { color: "#7a7f8a", fontSize: 11, fontFamily: fontSans }
+      },
+      legend: {
+        textStyle: { color: "#525760", fontSize: 11, fontFamily: fontSans },
+        icon: "rect",
+        itemWidth: 12,
+        itemHeight: 3
+      },
+      tooltip: {
+        backgroundColor: "#ffffff",
+        borderColor: "#141518",
+        borderWidth: 1,
+        textStyle: { color: "#141518", fontSize: 12, fontFamily: fontSans }
+      },
+      categoryAxis: {
+        axisLine: { show: true, lineStyle: { color: "#141518", width: 1 } },
+        axisTick: { show: true, lineStyle: { color: "#7a7f8a" } },
+        axisLabel: { color: "#525760", fontFamily: fontMono, fontSize: 11 },
+        splitLine: { show: false }
+      },
+      valueAxis: {
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: "#525760", fontFamily: fontMono, fontSize: 11 },
+        splitLine: { show: true, lineStyle: { color: "#e5e3dc", type: "dashed" } }
+      },
+      line: {
+        symbolSize: 5,
+        lineStyle: { width: 2 }
+      }
+    });
+
+    echartsLib.registerTheme("monograph-charcoal", {
+      color: ["#d46a4e", "#7ea1c4", "#6ea88b", "#c99752", "#a78bfa", "#787771"],
+      backgroundColor: "transparent",
+      textStyle: {
+        fontFamily: fontSans,
+        color: "#eae8e2"
+      },
+      title: {
+        textStyle: { color: "#eae8e2", fontWeight: 700, fontSize: 13, fontFamily: fontSans },
+        subtextStyle: { color: "#787771", fontSize: 11, fontFamily: fontSans }
+      },
+      legend: {
+        textStyle: { color: "#a6a49d", fontSize: 11, fontFamily: fontSans },
+        icon: "rect",
+        itemWidth: 12,
+        itemHeight: 3
+      },
+      tooltip: {
+        backgroundColor: "#202327",
+        borderColor: "#d4d1c9",
+        borderWidth: 1,
+        textStyle: { color: "#eae8e2", fontSize: 12, fontFamily: fontSans }
+      },
+      categoryAxis: {
+        axisLine: { show: true, lineStyle: { color: "#a6a49d", width: 1 } },
+        axisTick: { show: true, lineStyle: { color: "#787771" } },
+        axisLabel: { color: "#a6a49d", fontFamily: fontMono, fontSize: 11 },
+        splitLine: { show: false }
+      },
+      valueAxis: {
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: "#a6a49d", fontFamily: fontMono, fontSize: 11 },
+        splitLine: { show: true, lineStyle: { color: "#2a2d33", type: "dashed" } }
+      },
+      line: {
+        symbolSize: 5,
+        lineStyle: { width: 2 }
+      }
+    });
+  }
+
+  global.MonographECharts = {
+    register: registerMonographThemes,
+    themeFor: function (themeName) {
+      return themeName === "charcoal" ? "monograph-charcoal" : "monograph-paper";
+    },
+    paletteFor: function (themeName) {
+      return themeName === "charcoal" ? PALETTES.charcoal : PALETTES.paper;
+    },
+    mutedColor: function (themeName) {
+      return themeName === "charcoal" ? PALETTES.charcoal.seriesMuted : PALETTES.paper.seriesMuted;
+    },
+    directEndLabel: function (labelText, color, offsetY) {
+      return {
+        show: true,
+        formatter: function () { return labelText; },
+        color: color,
+        fontFamily: fontSans,
+        fontSize: 11,
+        fontWeight: 600,
+        distance: 6,
+        offset: [0, offsetY || 0]
+      };
+    }
+  };
+
+  if (global.echarts) {
+    registerMonographThemes(global.echarts);
+  }
+})(window);
+  </script>
+  <script>
+/* ==========================================================================
+   explorable-report — Declarative Interactive Runtime (v1.1.0)
+   Zero dependencies. Full i18n (en / zh-CN). Backward compatible with v1.0.0.
+   Primitives:
+     1. data-scrub      : inline/mirrored drag numerals -> monograph:state
+     2. data-scrolly    : scroll-driven step progression -> monograph:step
+     3. data-focus      : prose <-> graphic cross-highlight -> monograph:focus
+     4. data-quiz       : active predict/choose/draw-then-reveal checks
+     5. data-cite       : floating archival citation cards hydrated from JSON
+     6. data-theme-toggle : paper <-> charcoal switcher -> monograph:theme
+   ========================================================================== */
+(function (global, doc) {
+  var I18N = {
+    "zh-CN": {
+      themeToCharcoal: "切换炭黑纸基",
+      themeToPaper: "切换浅色纸刊",
+      scrubHint: "左右拖动、方向键微调或双击重置",
+      correct: "判断准确",
+      revisit: "结论有偏差，看下方机制拆解",
+      predictClose: "预测准确（你的预测 {guess}，真实结果 {target}）",
+      predictOff: "预测偏离（你的预测 {guess}，真实结果 {target}）",
+      lockReveal: "锁定预测并揭晓结果",
+      locked: "已揭晓",
+      yourGuess: "你的预测",
+      actualResult: "真实结果",
+      drawHint: "在虚线柱上拖动或点击刻度预测，再锁定揭晓",
+      openSource: "打开核验原文 ↗",
+      sourceLabel: "核验来源"
+    },
+    en: {
+      themeToCharcoal: "Charcoal mode",
+      themeToPaper: "Paper mode",
+      scrubHint: "Drag horizontally, use arrow keys, or double-click to reset",
+      correct: "Spot on",
+      revisit: "Not quite — check the mechanism below",
+      predictClose: "On target (your guess {guess}, actual {target})",
+      predictOff: "Off target (your guess {guess}, actual {target})",
+      lockReveal: "Lock prediction & reveal",
+      locked: "Revealed",
+      yourGuess: "Your guess",
+      actualResult: "Actual",
+      drawHint: "Drag or click the dashed bar height, then lock to reveal",
+      openSource: "Open primary source ↗",
+      sourceLabel: "Verified Source"
+    }
+  };
+
+  function getLocale() {
+    var lang = (doc.documentElement.getAttribute("lang") || "en").toLowerCase();
+    return lang.indexOf("zh") === 0 ? I18N["zh-CN"] : I18N.en;
+  }
+
+  function fmt(template, vars) {
+    return template.replace(/\{(\w+)\}/g, function (_, k) {
+      return vars[k] !== undefined ? String(vars[k]) : "";
+    });
+  }
+
+  var state = {};
+  var defaults = {};
+
+  function emit(name, detail) {
+    doc.dispatchEvent(new CustomEvent(name, { detail: detail }));
+  }
+
+  function formatValue(val, decimals) {
+    var num = Number(val);
+    if (!Number.isFinite(num)) return String(val);
+    return decimals > 0 ? num.toFixed(decimals) : String(Math.round(num));
+  }
+
+  function decimalsOf(step) {
+    var s = String(step);
+    var i = s.indexOf(".");
+    return i === -1 ? 0 : s.length - i - 1;
+  }
+
+  function syncBindings(key, value) {
+    var val = Number(value);
+    state[key] = val;
+
+    doc.querySelectorAll('[data-scrub="' + key + '"]').forEach(function (el) {
+      var step = Number(el.dataset.step || 1);
+      var unit = el.dataset.unit || "";
+      var prefix = el.dataset.prefix || "";
+      el.dataset.value = String(val);
+      el.setAttribute("aria-valuenow", String(val));
+      el.textContent = prefix + formatValue(val, decimalsOf(step)) + unit;
+    });
+
+    doc.querySelectorAll('[data-bind="' + key + '"]').forEach(function (el) {
+      var decimals = el.dataset.decimals !== undefined ? Number(el.dataset.decimals) : 0;
+      var unit = el.dataset.unit || "";
+      var prefix = el.dataset.prefix || "";
+      el.textContent = prefix + formatValue(val, decimals) + unit;
+    });
+
+    emit("monograph:state", { key: key, value: val, state: Object.assign({}, state) });
+  }
+
+  function initProgressBar() {
+    var bar = doc.querySelector(".mg-progress");
+    if (!bar) return;
+    function update() {
+      var scrollTop = global.scrollY || doc.documentElement.scrollTop;
+      var max = doc.documentElement.scrollHeight - global.innerHeight;
+      var pct = max > 0 ? Math.min(100, Math.max(0, (scrollTop / max) * 100)) : 0;
+      bar.style.width = pct.toFixed(1) + "%";
+    }
+    global.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
+  function initThemeToggle() {
+    var t = getLocale();
+    var root = doc.documentElement;
+    if (!root.dataset.theme) root.dataset.theme = "paper";
+
+    function updateLabels() {
+      var isCharcoal = root.dataset.theme === "charcoal";
+      doc.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+        btn.textContent = isCharcoal ? t.themeToPaper : t.themeToCharcoal;
+        btn.setAttribute("aria-pressed", String(isCharcoal));
+      });
+    }
+
+    doc.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        root.dataset.theme = root.dataset.theme === "charcoal" ? "paper" : "charcoal";
+        updateLabels();
+        emit("monograph:theme", { theme: root.dataset.theme });
+      });
+    });
+    updateLabels();
+  }
+
+  /* ── 1. data-scrub: Inline & Mirrored Draggable Numerals ─────────────── */
+  function initScrubbers() {
+    var t = getLocale();
+    doc.querySelectorAll("[data-scrub]").forEach(function (el) {
+      var key = el.dataset.scrub;
+      var min = Number(el.dataset.min !== undefined ? el.dataset.min : 1);
+      var max = Number(el.dataset.max !== undefined ? el.dataset.max : 100);
+      var step = Number(el.dataset.step || 1);
+      var initVal = Number(el.dataset.value !== undefined ? el.dataset.value : min);
+      var dec = decimalsOf(step);
+
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("role", "slider");
+      el.setAttribute("aria-valuemin", String(min));
+      el.setAttribute("aria-valuemax", String(max));
+      el.setAttribute("title", t.scrubHint);
+
+      if (state[key] === undefined) {
+        state[key] = initVal;
+        defaults[key] = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
+      }
+
+      var cur = state[key];
+      el.dataset.value = String(cur);
+      el.setAttribute("aria-valuenow", String(cur));
+      el.textContent = (el.dataset.prefix || "") + formatValue(cur, dec) + (el.dataset.unit || "");
+
+      var startX = 0;
+      var startVal = cur;
+      var dragging = false;
+
+      function clamp(v) {
+        var snapped = Math.round((v - min) / step) * step + min;
+        var bounded = Math.min(max, Math.max(min, snapped));
+        return Number(bounded.toFixed(dec));
+      }
+
+      el.addEventListener("pointerdown", function (e) {
+        dragging = true;
+        startX = e.clientX;
+        startVal = Number(state[key] !== undefined ? state[key] : initVal);
+        el.classList.add("is-scrubbing");
+        if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+
+      el.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - startX;
+        var pxPerStep = Number(el.dataset.sensitivity || 10);
+        var next = clamp(startVal + Math.round(dx / pxPerStep) * step);
+        if (next !== state[key]) {
+          syncBindings(key, next);
+        }
+      });
+
+      function stopDrag() {
+        if (!dragging) return;
+        dragging = false;
+        el.classList.remove("is-scrubbing");
+      }
+
+      el.addEventListener("pointerup", stopDrag);
+      el.addEventListener("pointercancel", stopDrag);
+
+      el.addEventListener("dblclick", function () {
+        var def = defaults[key] !== undefined ? defaults[key] : initVal;
+        syncBindings(key, clamp(def));
+      });
+
+      el.addEventListener("keydown", function (e) {
+        var c = Number(state[key] !== undefined ? state[key] : initVal);
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          e.preventDefault();
+          syncBindings(key, clamp(c + step));
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          e.preventDefault();
+          syncBindings(key, clamp(c - step));
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          syncBindings(key, clamp(min));
+        } else if (e.key === "End") {
+          e.preventDefault();
+          syncBindings(key, clamp(max));
+        }
+      });
+    });
+  }
+
+  /* ── 2. data-scrolly & data-focus ─────────────────────────────────────── */
+  function initScrolly() {
+    doc.querySelectorAll("[data-scrolly]").forEach(function (container) {
+      var group = container.dataset.scrolly || "default";
+      var steps = Array.prototype.slice.call(container.querySelectorAll("[data-scrolly-step]"));
+      if (!steps.length) return;
+
+      function activate(stepEl) {
+        var stepId = stepEl.dataset.scrollyStep;
+        steps.forEach(function (s) {
+          s.classList.toggle("is-active", s === stepEl);
+        });
+        emit("monograph:step", { group: group, step: stepId, element: stepEl });
+      }
+
+      steps.forEach(function (stepEl) {
+        stepEl.addEventListener("click", function () {
+          activate(stepEl);
+        });
+      });
+
+      if ("IntersectionObserver" in global) {
+        var io = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                activate(entry.target);
+              }
+            });
+          },
+          { rootMargin: "-28% 0px -42% 0px", threshold: 0.1 }
+        );
+        steps.forEach(function (s) { io.observe(s); });
+      }
+
+      activate(steps[0]);
+    });
+  }
+
+  function initFocusCrossHighlight() {
+    var triggers = doc.querySelectorAll("[data-focus]");
+    triggers.forEach(function (el) {
+      var target = el.dataset.focus;
+      function setFocus(active) {
+        doc.querySelectorAll('[data-focus="' + target + '"]').forEach(function (t) {
+          t.classList.toggle("is-focused", active);
+        });
+        var targets = doc.querySelectorAll("[data-focus-target]");
+        targets.forEach(function (node) {
+          if (!active) {
+            node.classList.remove("mg-focus-dim", "mg-focus-hit");
+          } else if (node.dataset.focusTarget === target) {
+            node.classList.add("mg-focus-hit");
+            node.classList.remove("mg-focus-dim");
+          } else {
+            node.classList.add("mg-focus-dim");
+            node.classList.remove("mg-focus-hit");
+          }
+        });
+        emit("monograph:focus", { target: active ? target : null });
+      }
+      el.addEventListener("mouseenter", function () { setFocus(true); });
+      el.addEventListener("mouseleave", function () { setFocus(false); });
+      el.addEventListener("focus", function () { setFocus(true); });
+      el.addEventListener("blur", function () { setFocus(false); });
+    });
+  }
+
+  /* ── 3. Active Predict / Choose / "You Draw It" Comprehension Checks ──── */
+  function createSvgEl(tag, attrs) {
+    var el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    return el;
+  }
+
+  function initQuizDraw(card, box, t, reveal, verdictEl) {
+    var min = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
+    var max = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
+    var step = Number(box.dataset.step || 1);
+    var dec = decimalsOf(step);
+    var guess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
+    var target = Number(box.dataset.target);
+    var tol = Number(box.dataset.tolerance || 0);
+    var unit = box.dataset.unit || "";
+    var baseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : null;
+    var baselineLabel = box.dataset.baselineLabel || "";
+    var predictLabel = box.dataset.predictLabel || t.yourGuess;
+    var actualLabel = box.dataset.actualLabel || t.actualResult;
+    var contextBars = [];
+    if (box.dataset.contextBars) {
+      try { contextBars = JSON.parse(box.dataset.contextBars); } catch (_) { contextBars = []; }
+    }
+
+    var W = 480;
+    var H = 204;
+    var pad = { top: 24, right: 20, bottom: 32, left: 42 };
+    var plotW = W - pad.left - pad.right;
+    var plotH = H - pad.top - pad.bottom;
+
+    function yFor(v) {
+      var ratio = (v - min) / (max - min || 1);
+      return pad.top + plotH * (1 - Math.min(1, Math.max(0, ratio)));
+    }
+
+    function valFromClientY(svg, clientY) {
+      var rect = svg.getBoundingClientRect();
+      var svgY = ((clientY - rect.top) / (rect.height || 1)) * H;
+      var ratio = 1 - (svgY - pad.top) / plotH;
+      var raw = min + ratio * (max - min);
+      var snapped = Math.round((raw - min) / step) * step + min;
+      return Number(Math.min(max, Math.max(min, snapped)).toFixed(dec));
+    }
+
+    var svg = createSvgEl("svg", {
+      class: "mg-quiz-draw-svg",
+      viewBox: "0 0 " + W + " " + H,
+      role: "group",
+      "aria-label": predictLabel
+    });
+
+    // Horizontal grid ticks (4 intervals)
+    var tickCount = 4;
+    for (var i = 0; i <= tickCount; i++) {
+      var tv = min + ((max - min) * i) / tickCount;
+      var ty = yFor(tv);
+      svg.appendChild(createSvgEl("line", {
+        x1: pad.left, y1: ty, x2: W - pad.right, y2: ty,
+        stroke: "var(--rule-hairline)", "stroke-width": 1,
+        "stroke-dasharray": i === 0 ? "none" : "3 3"
+      }));
+      var tickText = createSvgEl("text", {
+        x: pad.left - 8, y: ty + 4,
+        "text-anchor": "end",
+        fill: "var(--ink-muted)",
+        "font-family": "var(--font-mono)",
+        "font-size": 10
+      });
+      tickText.textContent = formatValue(tv, dec);
+      svg.appendChild(tickText);
+    }
+
+    // X baseline axis
+    svg.appendChild(createSvgEl("line", {
+      x1: pad.left, y1: yFor(min), x2: W - pad.right, y2: yFor(min),
+      stroke: "var(--rule-strong)", "stroke-width": 1.2
+    }));
+
+    // Optional reference baseline (e.g., quota C = 10)
+    if (baseline !== null && Number.isFinite(baseline)) {
+      var by = yFor(baseline);
+      svg.appendChild(createSvgEl("line", {
+        x1: pad.left, y1: by, x2: W - pad.right, y2: by,
+        stroke: "var(--accent-secondary)", "stroke-width": 1.2, "stroke-dasharray": "5 3"
+      }));
+      if (baselineLabel) {
+        var bLbl = createSvgEl("text", {
+          x: pad.left + 4, y: by - 5,
+          fill: "var(--accent-secondary)",
+          "font-family": "var(--font-sans)",
+          "font-size": 10,
+          "font-weight": 600
+        });
+        bLbl.textContent = baselineLabel;
+        svg.appendChild(bLbl);
+      }
+    }
+
+    var totalSlots = contextBars.length + 1;
+    var slotW = plotW / totalSlots;
+    var barW = Math.min(54, slotW * 0.48);
+
+    contextBars.forEach(function (bar, idx) {
+      var cx = pad.left + slotW * (idx + 0.5);
+      var bx = cx - barW / 2;
+      var byVal = yFor(bar.value);
+      var bh = Math.max(0, yFor(min) - byVal);
+      svg.appendChild(createSvgEl("rect", {
+        x: bx, y: byVal, width: barW, height: bh, rx: 2,
+        fill: "var(--series-muted)"
+      }));
+      var valTxt = createSvgEl("text", {
+        x: cx, y: byVal - 5, "text-anchor": "middle",
+        fill: "var(--ink-secondary)", "font-family": "var(--font-mono)", "font-size": 10
+      });
+      valTxt.textContent = formatValue(bar.value, dec) + unit;
+      svg.appendChild(valTxt);
+
+      var xTxt = createSvgEl("text", {
+        x: cx, y: H - 10, "text-anchor": "middle",
+        fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 11
+      });
+      xTxt.textContent = bar.label || "";
+      svg.appendChild(xTxt);
+    });
+
+    // Interactive prediction slot (last slot)
+    var pSlotIdx = contextBars.length;
+    var pCenterX = pad.left + slotW * (pSlotIdx + 0.5);
+    var pFullW = Math.min(72, slotW * 0.56);
+    var pGuessX = pCenterX - pFullW / 2;
+
+    var xPredTxt = createSvgEl("text", {
+      x: pCenterX, y: H - 10, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600
+    });
+    xPredTxt.textContent = predictLabel;
+    svg.appendChild(xPredTxt);
+
+    var guessRect = createSvgEl("rect", {
+      class: "mg-quiz-draw-bar-guess",
+      x: pGuessX, y: yFor(guess), width: pFullW, height: Math.max(2, yFor(min) - yFor(guess)),
+      rx: 2, fill: "var(--accent-soft)", stroke: "var(--accent)",
+      "stroke-width": 1.6, "stroke-dasharray": "4 3"
+    });
+    var handleLine = createSvgEl("line", {
+      x1: pGuessX - 4, y1: yFor(guess), x2: pGuessX + pFullW + 4, y2: yFor(guess),
+      stroke: "var(--accent)", "stroke-width": 2.5, "stroke-linecap": "round"
+    });
+    var guessLabel = createSvgEl("text", {
+      x: pCenterX, y: yFor(guess) - 7, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700
+    });
+    guessLabel.textContent = formatValue(guess, dec) + unit;
+
+    // Hidden actual bar (animates in on lock)
+    var actualBarW = Math.min(34, pFullW * 0.48);
+    var actualBarX = pCenterX + 3;
+    var actualRect = createSvgEl("rect", {
+      class: "mg-quiz-draw-bar-actual",
+      x: actualBarX, y: yFor(min), width: actualBarW, height: 0,
+      rx: 2, fill: "var(--accent)", opacity: 0
+    });
+    var actualValText = createSvgEl("text", {
+      x: actualBarX + actualBarW / 2, y: yFor(target) - 7, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700,
+      opacity: 0
+    });
+    actualValText.textContent = formatValue(target, dec) + unit;
+
+    // Transparent hit area covering prediction column for effortless drag/click
+    var hitZone = createSvgEl("rect", {
+      x: pad.left + slotW * pSlotIdx, y: pad.top - 8,
+      width: slotW, height: plotH + 16,
+      fill: "transparent", cursor: "ns-resize",
+      tabindex: "0", role: "slider",
+      "aria-label": predictLabel,
+      "aria-valuemin": String(min),
+      "aria-valuemax": String(max),
+      "aria-valuenow": String(guess)
+    });
+
+    svg.appendChild(guessRect);
+    svg.appendChild(handleLine);
+    svg.appendChild(guessLabel);
+    svg.appendChild(actualRect);
+    svg.appendChild(actualValText);
+    svg.appendChild(hitZone);
+    box.appendChild(svg);
+
+    var controls = box.querySelector(".mg-quiz-draw-controls") || doc.createElement("div");
+    if (!controls.parentNode) {
+      controls.className = "mg-quiz-draw-controls";
+      box.appendChild(controls);
+    }
+
+    var readout = controls.querySelector(".mg-quiz-guess-readout") || doc.createElement("span");
+    if (!readout.parentNode) {
+      readout.className = "mg-quiz-guess-readout";
+      controls.appendChild(readout);
+    }
+
+    var submit = card.querySelector("[data-quiz-submit]") || doc.createElement("button");
+    if (!submit.parentNode) {
+      submit.type = "button";
+      submit.className = "mg-btn mg-btn-primary";
+      submit.setAttribute("data-quiz-submit", "");
+      controls.appendChild(submit);
+    }
+    if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+
+    var hint = doc.createElement("span");
+    hint.className = "mg-caption";
+    hint.style.marginTop = "0";
+    hint.textContent = t.drawHint;
+    controls.appendChild(hint);
+
+    function renderGuess() {
+      var gy = yFor(guess);
+      var gh = Math.max(2, yFor(min) - gy);
+      guessRect.setAttribute("y", gy);
+      guessRect.setAttribute("height", gh);
+      handleLine.setAttribute("y1", gy);
+      handleLine.setAttribute("y2", gy);
+      guessLabel.setAttribute("y", Math.max(12, gy - 7));
+      guessLabel.textContent = formatValue(guess, dec) + unit;
+      hitZone.setAttribute("aria-valuenow", String(guess));
+      readout.textContent = t.yourGuess + ": " + formatValue(guess, dec) + unit;
+    }
+
+    renderGuess();
+
+    var locked = false;
+    var dragging = false;
+
+    function updateFromPointer(e) {
+      if (locked) return;
+      guess = valFromClientY(svg, e.clientY);
+      renderGuess();
+    }
+
+    hitZone.addEventListener("pointerdown", function (e) {
+      if (locked) return;
+      dragging = true;
+      if (hitZone.setPointerCapture) hitZone.setPointerCapture(e.pointerId);
+      updateFromPointer(e);
+      e.preventDefault();
+    });
+    hitZone.addEventListener("pointermove", function (e) {
+      if (!dragging || locked) return;
+      updateFromPointer(e);
+    });
+    function endDraw() { dragging = false; }
+    hitZone.addEventListener("pointerup", endDraw);
+    hitZone.addEventListener("pointercancel", endDraw);
+
+    hitZone.addEventListener("keydown", function (e) {
+      if (locked) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+        e.preventDefault();
+        guess = Number(Math.min(max, guess + step).toFixed(dec));
+        renderGuess();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        guess = Number(Math.max(min, guess - step).toFixed(dec));
+        renderGuess();
+      }
+    });
+
+    submit.addEventListener("click", function () {
+      if (locked) return;
+      locked = true;
+      hitZone.style.cursor = "default";
+      submit.disabled = true;
+      submit.textContent = t.locked;
+
+      // Split slot: shrink guess bar to left half, animate actual bar on right half
+      var halfW = Math.min(32, pFullW * 0.44);
+      var leftX = pCenterX - halfW - 3;
+      guessRect.setAttribute("x", leftX);
+      guessRect.setAttribute("width", halfW);
+      handleLine.setAttribute("x1", leftX - 2);
+      handleLine.setAttribute("x2", leftX + halfW + 2);
+      guessLabel.setAttribute("x", leftX + halfW / 2);
+
+      var ty = yFor(target);
+      var th = Math.max(2, yFor(min) - ty);
+      actualRect.setAttribute("opacity", "1");
+      requestAnimationFrame(function () {
+        actualRect.setAttribute("y", ty);
+        actualRect.setAttribute("height", th);
+        actualValText.setAttribute("y", Math.max(12, ty - 7));
+        actualValText.setAttribute("opacity", "1");
+      });
+      hint.textContent = actualLabel;
+
+      var ok = Math.abs(guess - target) <= tol;
+      if (verdictEl) {
+        verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+          guess: formatValue(guess, dec) + unit,
+          target: formatValue(target, dec) + unit
+        });
+      }
+      if (reveal) {
+        reveal.classList.add("is-open");
+        reveal.classList.toggle("is-wrong", !ok);
+      }
+      emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+      emit("monograph:quiz-draw", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+    });
+  }
+
+  function initQuizzes() {
+    var t = getLocale();
+    doc.querySelectorAll("[data-quiz]").forEach(function (card) {
+      var reveal = card.querySelector(".mg-quiz-reveal");
+      var verdictEl = card.querySelector(".mg-quiz-verdict");
+
+      // Mode A: Multiple-choice active selection
+      var options = card.querySelectorAll("[data-quiz-option]");
+      if (options.length) {
+        options.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var isCorrect = btn.dataset.correct === "true";
+            options.forEach(function (other) {
+              other.disabled = true;
+              if (other.dataset.correct === "true") {
+                other.classList.add("is-correct");
+              } else if (other === btn && !isCorrect) {
+                other.classList.add("is-wrong");
+              }
+            });
+            if (verdictEl) {
+              verdictEl.textContent = isCorrect ? t.correct : t.revisit;
+            }
+            if (reveal) {
+              reveal.classList.add("is-open");
+              reveal.classList.toggle("is-wrong", !isCorrect);
+            }
+          });
+        });
+      }
+
+      // Mode B: Numeric prediction slider -> lock & reveal
+      var predictBox = card.querySelector("[data-quiz-predict]");
+      if (predictBox) {
+        var input = predictBox.querySelector('input[type="range"]');
+        var readout = predictBox.querySelector(".mg-quiz-guess-readout");
+        var submit = predictBox.querySelector("[data-quiz-submit]");
+        var unit = predictBox.dataset.unit || "";
+        var target = Number(predictBox.dataset.target);
+        var tol = Number(predictBox.dataset.tolerance || 0);
+
+        if (input && readout) {
+          readout.textContent = input.value + unit;
+          input.addEventListener("input", function () {
+            readout.textContent = input.value + unit;
+          });
+        }
+        if (submit && input) {
+          if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+          submit.addEventListener("click", function () {
+            var guess = Number(input.value);
+            var ok = Math.abs(guess - target) <= tol;
+            input.disabled = true;
+            submit.disabled = true;
+            submit.textContent = t.locked;
+            if (verdictEl) {
+              verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+                guess: guess + unit,
+                target: target + unit
+              });
+            }
+            if (reveal) {
+              reveal.classList.add("is-open");
+              reveal.classList.toggle("is-wrong", !ok);
+            }
+            emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+          });
+        }
+      }
+
+      // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
+      var drawBox = card.querySelector("[data-quiz-draw]");
+      if (drawBox) {
+        initQuizDraw(card, drawBox, t, reveal, verdictEl);
+      }
+    });
+  }
+
+  /* ── 4. data-cite Floating Archival Citation Cards ────────────────────── */
+  function initCitations() {
+    var manifestEl = doc.getElementById("monograph-sources");
+    if (!manifestEl) return;
+    var sources = {};
+    try {
+      var list = JSON.parse(manifestEl.textContent || "[]");
+      list.forEach(function (item) {
+        if (item && item.id) sources[item.id] = item;
+      });
+    } catch (_) {
+      return;
+    }
+
+    var t = getLocale();
+    var pop = doc.createElement("aside");
+    pop.className = "mg-cite-popover";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", t.sourceLabel);
+
+    var metaEl = doc.createElement("div");
+    metaEl.className = "mg-cite-pop-meta";
+    var titleEl = doc.createElement("div");
+    titleEl.className = "mg-cite-pop-title";
+    var excerptEl = doc.createElement("p");
+    excerptEl.className = "mg-cite-pop-excerpt";
+    var linkEl = doc.createElement("a");
+    linkEl.className = "mg-cite-pop-link";
+    linkEl.target = "_blank";
+    linkEl.rel = "noopener noreferrer";
+
+    pop.appendChild(metaEl);
+    pop.appendChild(titleEl);
+    pop.appendChild(excerptEl);
+    pop.appendChild(linkEl);
+    doc.body.appendChild(pop);
+
+    var hideTimer = null;
+    function hide() {
+      pop.classList.remove("is-open");
+    }
+
+    function show(anchor, src) {
+      clearTimeout(hideTimer);
+      metaEl.textContent = t.sourceLabel + (src.publishedAt ? " · " + src.publishedAt : "");
+      titleEl.textContent = src.label || src.id;
+      excerptEl.textContent = src.keyExcerpt || "";
+      if (src.url && /^https?:\/\//i.test(src.url)) {
+        linkEl.href = src.url;
+        linkEl.textContent = t.openSource;
+        linkEl.style.display = "inline";
+      } else {
+        linkEl.style.display = "none";
+      }
+
+      pop.classList.add("is-open");
+      var rect = anchor.getBoundingClientRect();
+      var popRect = pop.getBoundingClientRect();
+      var left = Math.min(global.innerWidth - popRect.width - 12, Math.max(12, rect.left));
+      var top = rect.bottom + 8;
+      if (top + popRect.height > global.innerHeight - 12) {
+        top = Math.max(12, rect.top - popRect.height - 8);
+      }
+      pop.style.left = left + "px";
+      pop.style.top = top + "px";
+    }
+
+    pop.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+    pop.addEventListener("mouseleave", function () { hideTimer = setTimeout(hide, 180); });
+
+    doc.querySelectorAll("[data-cite]").forEach(function (el) {
+      var id = el.dataset.cite;
+      var src = sources[id];
+      if (!src) return;
+      el.setAttribute("tabindex", "0");
+      el.addEventListener("mouseenter", function () { show(el, src); });
+      el.addEventListener("mouseleave", function () { hideTimer = setTimeout(hide, 220); });
+      el.addEventListener("click", function (e) {
+        e.preventDefault();
+        show(el, src);
+      });
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          show(el, src);
+        } else if (e.key === "Escape") {
+          hide();
+        }
+      });
+    });
+
+    doc.addEventListener("click", function (e) {
+      if (!pop.contains(e.target) && !e.target.closest("[data-cite]")) {
+        hide();
+      }
+    });
+  }
+
+  global.MonographInteract = {
+    getState: function () { return Object.assign({}, state); },
+    setState: function (key, value) { syncBindings(key, value); },
+    getTheme: function () { return doc.documentElement.dataset.theme || "paper"; },
+    init: function () {
+      initProgressBar();
+      initThemeToggle();
+      initScrubbers();
+      initScrolly();
+      initFocusCrossHighlight();
+      initQuizzes();
+      initCitations();
+    }
+  };
+
+  if (doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", global.MonographInteract.init);
+  } else {
+    global.MonographInteract.init();
+  }
+})(window, document);
+  </script>
+  <script>
+
+(function (doc) {
+  function svgEl(tag, attrs, text) {
+    var el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  /* ── 1. Above-the-fold 60fps Living State-Machine Theater ───────────────── */
+  var theaterSvg = doc.getElementById("theater-svg");
+  var theaterPlayBtn = doc.getElementById("theater-play-btn");
+  var theaterReplayBtn = doc.getElementById("theater-replay-btn");
+  var theaterClockEl = doc.getElementById("theater-clock");
+
+  var theater = {
+    playing: true,
+    t: 9.5,
+    tMin: 9.5,
+    tMax: 10.5,
+    speed: 0.22,
+    lastTs: null
+  };
+
+  // 10 packets right before 10.0s [9.74..9.92] and 10 packets right after [10.08..10.26]
+  var packetTimes = [];
+  for (var i = 0; i < 10; i++) packetTimes.push(Number((9.74 + i * 0.02).toFixed(3)));
+  for (var j = 0; j < 10; j++) packetTimes.push(Number((10.08 + j * 0.02).toFixed(3)));
+
+  function renderTheater() {
+    if (!theaterSvg) return;
+    clearEl(theaterSvg);
+
+    var W = 860;
+    var H = 312;
+    var laneX = 166;
+    var laneW = 540;
+    var bX = laneX + laneW * ((10.0 - theater.tMin) / (theater.tMax - theater.tMin));
+    var headX = laneX + laneW * ((theater.t - theater.tMin) / (theater.tMax - theater.tMin));
+
+    function xForT(timeVal) {
+      return laneX + laneW * ((timeVal - theater.tMin) / (theater.tMax - theater.tMin));
+    }
+
+    // Top time axis labels
+    [9.5, 9.8, 10.0, 10.2, 10.5].forEach(function (tick) {
+      var tx = xForT(tick);
+      theaterSvg.appendChild(svgEl("line", {
+        x1: tx, y1: 24, x2: tx, y2: H - 10,
+        stroke: tick === 10.0 ? "var(--accent)" : "var(--rule-hairline)",
+        "stroke-width": tick === 10.0 ? 1.4 : 1,
+        "stroke-dasharray": tick === 10.0 ? "4 3" : "2 4"
+      }));
+      theaterSvg.appendChild(svgEl("text", {
+        x: tx, y: 15, "text-anchor": "middle",
+        fill: tick === 10.0 ? "var(--accent)" : "var(--ink-muted)",
+        "font-family": "var(--font-mono)",
+        "font-size": 10.5,
+        "font-weight": tick === 10.0 ? 700 : 400
+      }, tick.toFixed(1) + "s"));
+    });
+
+    theaterSvg.appendChild(svgEl("text", {
+      x: bX - 8, y: 31, "text-anchor": "end", fill: "var(--accent)",
+      "font-family": "var(--font-sans)", "font-size": 10, "font-weight": 600
+    }, "窗口重置界线 t = 10.0s"));
+
+    // Compute per-lane state at current theater.t
+    var fwCountPre = packetTimes.filter(function (pt) { return pt <= theater.t && pt < 10.0; }).length;
+    var fwCountPost = packetTimes.filter(function (pt) { return pt <= theater.t && pt >= 10.0; }).length;
+    var fwCurrentCounter = theater.t < 10.0 ? fwCountPre : fwCountPost;
+    var fwTotalPassed = fwCountPre + fwCountPost;
+
+    // Token bucket: starts at B=10 at t=9.5, refills r=1/s, each packet consumes 1
+    var tbTokens = 10.0;
+    var prevT = 9.5;
+    var tbResults = packetTimes.map(function (pt) {
+      if (pt > theater.t) return null;
+      tbTokens = Math.min(10, tbTokens + (pt - prevT) * 1.0);
+      prevT = pt;
+      if (tbTokens >= 1) {
+        tbTokens -= 1;
+        return true;
+      }
+      return false;
+    });
+    tbTokens = Math.min(10, tbTokens + (theater.t - prevT) * 1.0);
+    var tbPassed = tbResults.filter(function (r) { return r === true; }).length;
+
+    // Sliding log: 10s rolling window holds 10 timestamps; nothing expires within [9.5, 10.5]
+    var slPassed = 0;
+    var slResults = packetTimes.map(function (pt) {
+      if (pt > theater.t) return null;
+      if (slPassed < 10) {
+        slPassed += 1;
+        return true;
+      }
+      return false;
+    });
+
+    var lanes = [
+      {
+        y: 44, h: 78, name: "固定窗口", sub: "计数器整点归零",
+        badge: theater.t >= 10.0 ? "已归零 (" + fwCurrentCounter + "/10)" : "计数 " + fwCurrentCounter + "/10",
+        passed: fwTotalPassed, breach: fwTotalPassed > 10, kind: "fw"
+      },
+      {
+        y: 132, h: 78, name: "令牌桶", sub: "容量 B=10 · r=1/s",
+        badge: "余量 " + tbTokens.toFixed(1) + " 枚",
+        passed: tbPassed, breach: false, kind: "tb"
+      },
+      {
+        y: 220, h: 78, name: "滑动日志", sub: "10s 滚动时间戳队列",
+        badge: "队列 " + slPassed + "/10 槽位",
+        passed: slPassed, breach: false, kind: "sl"
+      }
+    ];
+
+    lanes.forEach(function (lane) {
+      var midY = lane.y + lane.h * 0.56;
+
+      // Lane hairline separator
+      theaterSvg.appendChild(svgEl("line", {
+        x1: 0, y1: lane.y + lane.h + 4, x2: W, y2: lane.y + lane.h + 4,
+        stroke: "var(--rule-hairline)", "stroke-width": 1
+      }));
+
+      // Left title + internal state widget
+      theaterSvg.appendChild(svgEl("text", {
+        x: 0, y: lane.y + 20, fill: "var(--ink-primary)",
+        "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": 700
+      }, lane.name));
+      theaterSvg.appendChild(svgEl("text", {
+        x: 0, y: lane.y + 36, fill: "var(--ink-muted)",
+        "font-family": "var(--font-sans)", "font-size": 10.5
+      }, lane.sub));
+
+      // State indicator badge on left column
+      if (lane.kind === "fw") {
+        var resetFlash = theater.t >= 10.0 && theater.t < 10.14;
+        theaterSvg.appendChild(svgEl("rect", {
+          x: 0, y: lane.y + 45, width: 142, height: 22, rx: 2,
+          fill: resetFlash ? "var(--accent-soft)" : "var(--bg-surface)",
+          stroke: resetFlash ? "var(--accent)" : "var(--rule-hairline)",
+          "stroke-width": 1
+        }));
+        theaterSvg.appendChild(svgEl("text", {
+          x: 8, y: lane.y + 60,
+          fill: resetFlash ? "var(--accent)" : "var(--ink-primary)",
+          "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600
+        }, resetFlash ? "RESET -> 0/10" : lane.badge));
+      } else if (lane.kind === "tb") {
+        // Liquid bucket miniature cutaway
+        theaterSvg.appendChild(svgEl("rect", {
+          x: 0, y: lane.y + 44, width: 32, height: 26, rx: 2,
+          fill: "none", stroke: "var(--accent-secondary)", "stroke-width": 1.3
+        }));
+        var fillH = Math.max(0, Math.min(24, (tbTokens / 10) * 24));
+        theaterSvg.appendChild(svgEl("rect", {
+          x: 1, y: lane.y + 45 + (24 - fillH), width: 30, height: fillH,
+          fill: "var(--accent-secondary)", opacity: 0.35
+        }));
+        theaterSvg.appendChild(svgEl("text", {
+          x: 40, y: lane.y + 61, fill: "var(--ink-primary)",
+          "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600
+        }, lane.badge));
+      } else {
+        // 10 timestamp memory slots
+        for (var s = 0; s < 10; s++) {
+          theaterSvg.appendChild(svgEl("rect", {
+            x: s * 13.5, y: lane.y + 46, width: 10.5, height: 14, rx: 1.5,
+            fill: s < slPassed ? "var(--ok)" : "var(--bg-surface)",
+            stroke: s < slPassed ? "var(--ok)" : "var(--rule-hairline)",
+            "stroke-width": 1
+          }));
+        }
+        theaterSvg.appendChild(svgEl("text", {
+          x: 0, y: lane.y + 73, fill: "var(--ink-secondary)",
+          "font-family": "var(--font-mono)", "font-size": 10
+        }, lane.badge));
+      }
+
+      // Lane track baseline
+      theaterSvg.appendChild(svgEl("line", {
+        x1: laneX, y1: midY, x2: laneX + laneW, y2: midY,
+        stroke: "var(--rule-hairline)", "stroke-width": 1.2
+      }));
+
+      // Sliding window frame on Lane 3
+      if (lane.kind === "sl") {
+        var winLeft = Math.max(laneX, headX - laneW * 0.44);
+        theaterSvg.appendChild(svgEl("rect", {
+          x: winLeft, y: lane.y + 18, width: Math.max(12, headX - winLeft), height: 48, rx: 2,
+          fill: "var(--ok-soft)", stroke: "var(--ok)", "stroke-width": 1, "stroke-dasharray": "3 2", opacity: 0.75
+        }));
+      }
+
+      // Packets along timeline
+      packetTimes.forEach(function (pt, idx) {
+        var px = xForT(pt);
+        var arrived = pt <= theater.t;
+        var ok = true;
+        if (lane.kind === "tb") ok = tbResults[idx] !== false;
+        if (lane.kind === "sl") ok = slResults[idx] !== false;
+
+        var py = midY;
+        var color = "var(--series-muted)";
+        if (arrived) {
+          if (!ok) {
+            py = midY + 20;
+            color = "var(--accent)";
+          } else if (lane.kind === "fw" && pt >= 10.0) {
+            color = "var(--accent)";
+          } else if (lane.kind === "tb") {
+            color = "var(--accent-secondary)";
+          } else {
+            color = "var(--ok)";
+          }
+        }
+
+        if (arrived && !ok) {
+          theaterSvg.appendChild(svgEl("line", {
+            x1: px, y1: midY, x2: px, y2: py - 4,
+            stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "2 2"
+          }));
+          theaterSvg.appendChild(svgEl("text", {
+            x: px, y: py + 11, "text-anchor": "middle",
+            fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 8.5
+          }, "×"));
+        }
+
+        theaterSvg.appendChild(svgEl("circle", {
+          cx: px, cy: py, r: arrived ? 4.3 : 3.2,
+          fill: arrived ? color : "var(--bg-page)",
+          stroke: arrived ? color : "var(--ink-muted)",
+          "stroke-width": 1.2
+        }));
+      });
+
+      // Right downstream counter
+      theaterSvg.appendChild(svgEl("text", {
+        x: 726, y: lane.y + 34, fill: "var(--ink-muted)",
+        "font-family": "var(--font-sans)", "font-size": 10.5
+      }, "下游已放行"));
+      theaterSvg.appendChild(svgEl("text", {
+        x: 726, y: lane.y + 58,
+        fill: lane.breach ? "var(--accent)" : "var(--ink-primary)",
+        "font-family": "var(--font-display)", "font-size": 21, "font-weight": 700
+      }, lane.passed + " / 10"));
+      if (lane.breach) {
+        theaterSvg.appendChild(svgEl("text", {
+          x: 726, y: lane.y + 73, fill: "var(--accent)",
+          "font-family": "var(--font-mono)", "font-size": 10, "font-weight": 600
+        }, "2.0× 超限穿透"));
+      } else {
+        theaterSvg.appendChild(svgEl("text", {
+          x: 726, y: lane.y + 73, fill: "var(--ok)",
+          "font-family": "var(--font-mono)", "font-size": 10
+        }, theater.t >= 10.1 ? "余量拦截 429" : "配额受控"));
+      }
+    });
+
+    // Moving playhead line
+    theaterSvg.appendChild(svgEl("line", {
+      x1: headX, y1: 24, x2: headX, y2: H - 10,
+      stroke: "var(--ink-primary)", "stroke-width": 1.6
+    }));
+    theaterSvg.appendChild(svgEl("circle", {
+      cx: headX, cy: 24, r: 3.5, fill: "var(--ink-primary)"
+    }));
+
+    if (theaterClockEl) {
+      theaterClockEl.textContent = "t = " + theater.t.toFixed(2) + "s";
+    }
+  }
+
+  function stepTheater(ts) {
+    if (theater.lastTs === null) theater.lastTs = ts;
+    var dt = Math.min(0.05, (ts - theater.lastTs) / 1000);
+    theater.lastTs = ts;
+    if (theater.playing) {
+      theater.t += dt * theater.speed;
+      if (theater.t >= theater.tMax) {
+        theater.t = theater.tMax;
+        theater.playing = false;
+        if (theaterPlayBtn) theaterPlayBtn.textContent = "播放演示";
+      }
+      renderTheater();
+    }
+    requestAnimationFrame(stepTheater);
+  }
+
+  if (theaterPlayBtn) {
+    theaterPlayBtn.addEventListener("click", function () {
+      if (theater.t >= theater.tMax) theater.t = theater.tMin;
+      theater.playing = !theater.playing;
+      theaterPlayBtn.textContent = theater.playing ? "暂停" : "播放演示";
+    });
+  }
+  if (theaterReplayBtn) {
+    theaterReplayBtn.addEventListener("click", function () {
+      theater.t = theater.tMin;
+      theater.playing = true;
+      if (theaterPlayBtn) theaterPlayBtn.textContent = "暂停";
+      renderTheater();
+    });
+  }
+
+  renderTheater();
+  requestAnimationFrame(stepTheater);
+
+  /* ── 2. Section 02 Direct-Labeled Scrollytelling SVG ──────────────────── */
+  var scrollySvg = doc.getElementById("scrolly-svg");
+  var scrollyCaption = doc.getElementById("scrolly-status");
+  var currentStep = "step-1";
+  var currentFocus = null;
+
+  var scrollyTime = [9.0, 9.4, 9.8, 10.0, 10.2, 10.6, 11.0];
+  var scrollySeries = {
+    "fixed-window":   { label: "固定窗口 20",   color: "var(--accent)",           pts: [0, 0, 10, 10, 20, 20, 20], dy: -2 },
+    "weighted-count": { label: "Cloudflare 加权 11", color: "var(--accent-secondary)", pts: [0, 0, 10, 10, 11, 11, 11], dy: -6 },
+    "token-bucket":   { label: "令牌桶 10",     color: "var(--ok)",               pts: [0, 0, 10, 10, 10, 10, 11], dy: 9 },
+    "sliding-log":    { label: "滑动日志 10",   color: "var(--ink-primary)",      pts: [0, 0, 10, 10, 10, 10, 10], dy: 14, dash: "4 3" }
+  };
+
+  var stepActiveMap = {
+    "step-1": ["fixed-window", "weighted-count", "token-bucket", "sliding-log"],
+    "step-2": ["fixed-window"],
+    "step-3": ["token-bucket", "sliding-log"],
+    "step-4": ["weighted-count", "fixed-window"]
+  };
+
+  var stepCaptions = {
+    "step-1": "9.8 秒第一波突发：四套算法均放行 10 次，此时配额看似完全受控。",
+    "step-2": "10.0 秒窗口重置后，固定窗口在 0.4 秒内累计放行 20 次（配额的 2.0 倍）。",
+    "step-3": "令牌桶与滑动日志把 10 秒滚动总量锁死在 10–11 次，第二波被挡在 429。",
+    "step-4": "Cloudflare 加权计数只用两个整数算出 W_est = 9.8，几乎无误差截断第二波。"
+  };
+
+  function renderScrollyChart() {
+    if (!scrollySvg) return;
+    clearEl(scrollySvg);
+
+    var W = 580, H = 310;
+    var pad = { top: 28, right: 132, bottom: 36, left: 44 };
+    var pW = W - pad.left - pad.right;
+    var pH = H - pad.top - pad.bottom;
+
+    function xFor(t) { return pad.left + pW * ((t - 9.0) / 2.0); }
+    function yFor(v) { return pad.top + pH * (1 - v / 22); }
+
+    [0, 5, 10, 15, 20].forEach(function (v) {
+      var y = yFor(v);
+      scrollySvg.appendChild(svgEl("line", {
+        x1: pad.left, y1: y, x2: pad.left + pW, y2: y,
+        stroke: v === 10 ? "var(--accent-secondary)" : "var(--rule-hairline)",
+        "stroke-width": v === 10 ? 1.2 : 1,
+        "stroke-dasharray": v === 0 ? "none" : "3 3"
+      }));
+      scrollySvg.appendChild(svgEl("text", {
+        x: pad.left - 8, y: y + 4, "text-anchor": "end",
+        fill: v === 10 ? "var(--accent-secondary)" : "var(--ink-muted)",
+        "font-family": "var(--font-mono)", "font-size": 10.5
+      }, String(v)));
+    });
+
+    scrollySvg.appendChild(svgEl("text", {
+      x: pad.left + 4, y: yFor(10) - 5,
+      fill: "var(--accent-secondary)", "font-family": "var(--font-sans)", "font-size": 10.5, "font-weight": 600
+    }, "限额红线 C = 10"));
+
+    // X ticks + 9.8 / 10.0 / 10.2 callouts
+    [9.0, 9.4, 9.8, 10.0, 10.2, 10.6, 11.0].forEach(function (t) {
+      var x = xFor(t);
+      scrollySvg.appendChild(svgEl("text", {
+        x: x, y: H - 12, "text-anchor": "middle",
+        fill: t === 10.0 ? "var(--accent)" : "var(--ink-muted)",
+        "font-family": "var(--font-mono)", "font-size": 10
+      }, t.toFixed(1) + "s"));
+    });
+
+    var b10X = xFor(10.0);
+    scrollySvg.appendChild(svgEl("line", {
+      x1: b10X, y1: pad.top, x2: b10X, y2: pad.top + pH,
+      stroke: "var(--accent)", "stroke-width": 1.2, "stroke-dasharray": "4 3"
+    }));
+    scrollySvg.appendChild(svgEl("text", {
+      x: b10X, y: pad.top - 9, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 10, "font-weight": 600
+    }, "10.0s 重置线"));
+
+    var activeKeys = currentFocus ? [currentFocus] : (stepActiveMap[currentStep] || Object.keys(scrollySeries));
+
+    // Draw muted series first, focal series on top
+    var ordered = Object.keys(scrollySeries).sort(function (a, b) {
+      var aOn = activeKeys.indexOf(a) !== -1 ? 1 : 0;
+      var bOn = activeKeys.indexOf(b) !== -1 ? 1 : 0;
+      return aOn - bOn;
+    });
+
+    ordered.forEach(function (key) {
+      var s = scrollySeries[key];
+      var isFocused = activeKeys.indexOf(key) !== -1;
+      var pathD = s.pts.map(function (v, idx) {
+        return (idx === 0 ? "M" : "L") + xFor(scrollyTime[idx]).toFixed(1) + " " + yFor(v).toFixed(1);
+      }).join(" ");
+
+      scrollySvg.appendChild(svgEl("path", {
+        d: pathD, fill: "none",
+        stroke: isFocused ? s.color : "var(--series-muted)",
+        "stroke-width": isFocused ? 2.6 : 1.5,
+        "stroke-dasharray": s.dash || "none"
+      }));
+
+      var lastV = s.pts[s.pts.length - 1];
+      var lastX = xFor(11.0);
+      var lastY = yFor(lastV) + s.dy;
+      scrollySvg.appendChild(svgEl("circle", {
+        cx: lastX, cy: yFor(lastV), r: isFocused ? 3.5 : 2.3,
+        fill: isFocused ? s.color : "var(--series-muted)"
+      }));
+      scrollySvg.appendChild(svgEl("text", {
+        x: lastX + 7, y: lastY + 4,
+        fill: isFocused ? s.color : "var(--ink-muted)",
+        "font-family": "var(--font-sans)",
+        "font-size": isFocused ? 11 : 10,
+        "font-weight": isFocused ? 700 : 400
+      }, s.label));
+    });
+
+    if (scrollyCaption) {
+      scrollyCaption.textContent = stepCaptions[currentStep] || "";
+    }
+  }
+
+  doc.addEventListener("monograph:step", function (e) {
+    if (e.detail && e.detail.group === "story") {
+      currentStep = e.detail.step;
+      renderScrollyChart();
+    }
+  });
+
+  doc.addEventListener("monograph:focus", function (e) {
+    currentFocus = e.detail ? e.detail.target : null;
+    renderScrollyChart();
+  });
+
+  renderScrollyChart();
+
+  /* ── 3. Section 03 Direct-Manipulation Sandbox (Draggable t2 + 4 Algos + Event Rug) */
+  var sandboxSvg = doc.getElementById("sandbox-svg");
+  var verdictBar = doc.getElementById("sandbox-verdict");
+  var draggingMarker = false;
+
+  function computeSandbox() {
+    var st = window.MonographInteract ? window.MonographInteract.getState() : {};
+    var C = Number(st.capacity || 10);
+    var r = Number(st.refillRate || 1);
+    var B = Number(st.burstCap || 10);
+    var t2 = Number(st.burst2Time !== undefined ? st.burst2Time : 10.2);
+
+    // Simulate 0..22s in 0.1s ticks with C requests at t1=9.8s and C requests at t2
+    var dt = 0.1;
+    var times = [];
+    for (var tk = 0; tk <= 22.001; tk += dt) times.push(Number(tk.toFixed(1)));
+
+    // Burst arrivals: C requests placed in the exact 0.1s tick for 9.8s and t2
+    var idx1 = Math.round(9.8 / dt);
+    var idx2 = Math.round(t2 / dt);
+
+    var fwWindowCount = {};
+    var tbTokens = B;
+    var slQueue = [];
+    var prevWCount = 0;
+    var currWCount = 0;
+    var lastWinIdx = 0;
+
+    var fwPass = [];
+    var wcPass = [];
+    var tbPass = [];
+    var slPass = [];
+
+    times.forEach(function (timeVal, idx) {
+      var incoming = (idx === idx1 ? C : 0) + (idx === idx2 ? C : 0);
+      var winIdx = Math.floor((timeVal + 1e-6) / 10.0);
+
+      // Fixed window update
+      if (fwWindowCount[winIdx] === undefined) fwWindowCount[winIdx] = 0;
+      var fwOk = 0;
+      for (var k = 0; k < incoming; k++) {
+        if (fwWindowCount[winIdx] < C) {
+          fwWindowCount[winIdx] += 1;
+          fwOk += 1;
+        }
+      }
+
+      // Weighted sliding window update (10s window)
+      if (winIdx !== lastWinIdx) {
+        prevWCount = (winIdx === lastWinIdx + 1) ? currWCount : 0;
+        currWCount = 0;
+        lastWinIdx = winIdx;
+      }
+      var elapsedInWin = timeVal - winIdx * 10.0;
+      var overlap = Math.max(0, 1 - elapsedInWin / 10.0);
+      var wcOk = 0;
+      for (var w = 0; w < incoming; w++) {
+        var est = prevWCount * overlap + currWCount;
+        if (est < C) {
+          currWCount += 1;
+          wcOk += 1;
+        }
+      }
+
+      // Token bucket update
+      tbTokens = Math.min(B, tbTokens + dt * r);
+      var tbOk = 0;
+      for (var b = 0; b < incoming; b++) {
+        if (tbTokens >= 1) {
+          tbTokens -= 1;
+          tbOk += 1;
+        }
+      }
+
+      // Sliding log update
+      while (slQueue.length && slQueue[0] <= timeVal - 10.0 + 1e-6) slQueue.shift();
+      var slOk = 0;
+      for (var s = 0; s < incoming; s++) {
+        if (slQueue.length < C) {
+          slQueue.push(timeVal);
+          slOk += 1;
+        }
+      }
+
+      fwPass.push(fwOk);
+      wcPass.push(wcOk);
+      tbPass.push(tbOk);
+      slPass.push(slOk);
+    });
+
+    // Compute 10s rolling throughput series for each algorithm
+    function rolling10s(arr) {
+      var span = Math.round(10.0 / dt);
+      return arr.map(function (_, idx) {
+        var sum = 0;
+        for (var q = Math.max(0, idx - span + 1); q <= idx; q++) sum += arr[q];
+        return sum;
+      });
+    }
+
+    var fwRoll = rolling10s(fwPass);
+    var wcRoll = rolling10s(wcPass);
+    var tbRoll = rolling10s(tbPass);
+    var slRoll = rolling10s(slPass);
+
+    return {
+      C: C, r: r, B: B, t2: t2, times: times, idx1: idx1, idx2: idx2,
+      fwPass: fwPass, wcPass: wcPass,
+      fwRoll: fwRoll, wcRoll: wcRoll, tbRoll: tbRoll, slRoll: slRoll,
+      fwPeak: Math.max.apply(null, fwRoll),
+      wcPeak: Math.max.apply(null, wcRoll),
+      tbPeak: Math.max.apply(null, tbRoll),
+      slPeak: Math.max.apply(null, slRoll)
+    };
+  }
+
+  function renderSandbox() {
+    if (!sandboxSvg) return;
+    clearEl(sandboxSvg);
+
+    var d = computeSandbox();
+    var W = 860, H = 356;
+    var pad = { top: 28, right: 156, bottom: 108, left: 108 };
+    var pW = W - pad.left - pad.right;
+    var pH = H - pad.top - pad.bottom;
+    var yMax = Math.max(d.C * 2.2, 22);
+    var tViewMin = 6.0;
+    var tViewMax = 21.0;
+
+    function xFor(t) { return pad.left + pW * ((t - tViewMin) / (tViewMax - tViewMin)); }
+    function yFor(v) { return pad.top + pH * (1 - v / yMax); }
+
+    // 2x breach region shading when Fixed Window peak > C
+    var breachActive = d.fwPeak > d.C;
+    if (breachActive) {
+      var bx1 = xFor(9.8);
+      var bx2 = xFor(d.t2);
+      var bw = Math.max(4, Math.abs(bx2 - bx1));
+      sandboxSvg.appendChild(svgEl("rect", {
+        x: Math.min(bx1, bx2), y: pad.top,
+        width: bw, height: pH,
+        fill: "var(--accent-soft)", opacity: 0.72
+      }));
+      var wideZone = bw >= 120;
+      sandboxSvg.appendChild(svgEl("text", {
+        x: wideZone ? (bx1 + bx2) / 2 : (Math.max(bx1, bx2) + 8),
+        y: pad.top + 16,
+        "text-anchor": wideZone ? "middle" : "start",
+        fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 700
+      }, "超限区 · 峰值 " + d.fwPeak + " (" + (d.fwPeak / d.C).toFixed(1) + "×)"));
+    }
+
+    // Y gridlines & quota line
+    var yTicks = [0, Math.round(d.C / 2), d.C, Math.round(d.C * 2)];
+    yTicks.forEach(function (v) {
+      var y = yFor(v);
+      sandboxSvg.appendChild(svgEl("line", {
+        x1: pad.left, y1: y, x2: pad.left + pW, y2: y,
+        stroke: v === d.C ? "var(--accent-secondary)" : "var(--rule-hairline)",
+        "stroke-width": v === d.C ? 1.2 : 1,
+        "stroke-dasharray": v === 0 ? "none" : "3 3"
+      }));
+      sandboxSvg.appendChild(svgEl("text", {
+        x: pad.left - 8, y: y + 4, "text-anchor": "end",
+        fill: v === d.C ? "var(--accent-secondary)" : "var(--ink-muted)",
+        "font-family": "var(--font-mono)", "font-size": 10
+      }, String(v)));
+    });
+
+    // Window boundary lines at 10.0s & 20.0s
+    [10.0, 20.0].forEach(function (bt) {
+      var bx = xFor(bt);
+      var rightEdge = bt >= 20.0;
+      sandboxSvg.appendChild(svgEl("line", {
+        x1: bx, y1: pad.top, x2: bx, y2: pad.top + pH,
+        stroke: "var(--ink-muted)", "stroke-width": 1, "stroke-dasharray": "4 3"
+      }));
+      sandboxSvg.appendChild(svgEl("text", {
+        x: rightEdge ? (bx - 5) : (bx + 4), y: pad.top + pH - 6,
+        "text-anchor": rightEdge ? "end" : "start",
+        fill: "var(--ink-muted)", "font-family": "var(--font-mono)", "font-size": 9.5
+      }, bt.toFixed(0) + "s 重置"));
+    });
+
+    // X ticks
+    [6, 8, 9.8, 12, 15, 18, 20].forEach(function (xt) {
+      var xx = xFor(xt);
+      sandboxSvg.appendChild(svgEl("text", {
+        x: xx, y: pad.top + pH + 15, "text-anchor": "middle",
+        fill: "var(--ink-muted)", "font-family": "var(--font-mono)", "font-size": 10
+      }, xt + "s"));
+    });
+
+    // Plot 4 rolling trajectories within [tViewMin, tViewMax]
+    var viewIndices = [];
+    d.times.forEach(function (tv, idx) {
+      if (tv >= tViewMin - 1e-6 && tv <= tViewMax + 1e-6) viewIndices.push(idx);
+    });
+
+    var curves = [
+      { key: "sl", label: "滑动日志 (峰值 " + d.slPeak + ")", data: d.slRoll, color: "var(--ink-secondary)", dash: "4 3", dy: 14 },
+      { key: "tb", label: "令牌桶 (峰值 " + d.tbPeak + ")", data: d.tbRoll, color: "var(--ok)", dy: 2 },
+      { key: "wc", label: "Cloudflare 加权 (峰值 " + d.wcPeak + ")", data: d.wcRoll, color: "var(--accent-secondary)", dy: -10 },
+      { key: "fw", label: "固定窗口 (峰值 " + d.fwPeak + ")", data: d.fwRoll, color: "var(--accent)", dy: -2 }
+    ];
+
+    // Collision-avoidance for endpoint labels
+    var placedLabels = curves.map(function (c) {
+      var lastIdx = viewIndices[viewIndices.length - 1];
+      return { c: c, y: yFor(c.data[lastIdx]) + (c.dy || 0) };
+    }).sort(function (a, b) { return a.y - b.y; });
+    for (var li = 1; li < placedLabels.length; li++) {
+      if (placedLabels[li].y - placedLabels[li - 1].y < 14) {
+        placedLabels[li].y = placedLabels[li - 1].y + 14;
+      }
+    }
+
+    curves.forEach(function (c) {
+      var pathD = viewIndices.map(function (idx, pIdx) {
+        return (pIdx === 0 ? "M" : "L") + xFor(d.times[idx]).toFixed(1) + " " + yFor(c.data[idx]).toFixed(1);
+      }).join(" ");
+      sandboxSvg.appendChild(svgEl("path", {
+        d: pathD, fill: "none", stroke: c.color,
+        "stroke-width": c.key === "fw" || c.key === "wc" ? 2.2 : 1.7,
+        "stroke-dasharray": c.dash || "none"
+      }));
+    });
+
+    placedLabels.forEach(function (item) {
+      sandboxSvg.appendChild(svgEl("text", {
+        x: pad.left + pW + 8, y: item.y + 4,
+        fill: item.c.color, "font-family": "var(--font-sans)", "font-size": 10.5,
+        "font-weight": item.c.key === "fw" || item.c.key === "wc" ? 700 : 600
+      }, item.c.label));
+    });
+
+    // Bottom 200/429 Event Rug (barcode ticks) replacing floating triangles
+    var rugTop = pad.top + pH + 30;
+    sandboxSvg.appendChild(svgEl("line", {
+      x1: 0, y1: rugTop - 6, x2: pad.left + pW, y2: rugTop - 6,
+      stroke: "var(--rule-hairline)", "stroke-width": 1
+    }));
+
+    var rugRows = [
+      { label: "固定窗口 200/429", y: rugTop + 13, passArr: d.fwPass },
+      { label: "加权计数 200/429", y: rugTop + 42, passArr: d.wcPass }
+    ];
+
+    rugRows.forEach(function (row) {
+      sandboxSvg.appendChild(svgEl("text", {
+        x: pad.left - 10, y: row.y + 4, "text-anchor": "end",
+        fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 10, "font-weight": 600
+      }, row.label));
+
+      // Plot crisp barcode ticks for burst 1 (9.8s) and burst 2 (t2) with non-overlapping labels
+      [d.idx1, d.idx2].forEach(function (bIdx, bOrder) {
+        var bx = xFor(d.times[bIdx]);
+        var accepted = row.passArr[bIdx];
+        var rejected = d.C - accepted;
+        var total = d.C;
+        var spread = Math.min(12, Math.max(6, total * 0.9));
+        for (var k = 0; k < total; k++) {
+          var tickX = bx - spread / 2 + (total > 1 ? (k / (total - 1)) * spread : 0);
+          var isOk = k < accepted;
+          sandboxSvg.appendChild(svgEl("line", {
+            x1: tickX, y1: row.y - (isOk ? 9 : 6),
+            x2: tickX, y2: row.y + (isOk ? 7 : 6),
+            stroke: isOk ? "var(--ok)" : "var(--accent)",
+            "stroke-width": 1.3
+          }));
+        }
+        var labelTxt = accepted + "×200" + (rejected > 0 ? " / " + rejected + "×429" : "");
+        var isLeft = bOrder === 0;
+        sandboxSvg.appendChild(svgEl("text", {
+          x: isLeft ? (bx - spread / 2 - 5) : (bx + spread / 2 + 5),
+          y: row.y + 3,
+          "text-anchor": isLeft ? "end" : "start",
+          fill: rejected > 0 ? "var(--accent)" : "var(--ok)",
+          "font-family": "var(--font-mono)", "font-size": 9.5
+        }, labelTxt));
+      });
+    });
+
+    // Directly draggable t2 vertical marker
+    var mX = xFor(d.t2);
+    sandboxSvg.appendChild(svgEl("line", {
+      x1: mX, y1: pad.top - 4, x2: mX, y2: pad.top + pH + 6,
+      stroke: "var(--accent)", "stroke-width": 2
+    }));
+    sandboxSvg.appendChild(svgEl("rect", {
+      x: mX - 38, y: pad.top - 24, width: 76, height: 19, rx: 3,
+      fill: "var(--accent)"
+    }));
+    sandboxSvg.appendChild(svgEl("text", {
+      x: mX, y: pad.top - 11, "text-anchor": "middle",
+      fill: "#ffffff", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 700
+    }, "↔ t₂=" + d.t2.toFixed(1) + "s"));
+
+    var dragZone = svgEl("rect", {
+      x: mX - 24, y: pad.top - 24, width: 48, height: pH + 30,
+      fill: "transparent", cursor: "ew-resize"
+    });
+    dragZone.addEventListener("pointerdown", function (e) {
+      draggingMarker = true;
+      if (dragZone.setPointerCapture) dragZone.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    sandboxSvg.addEventListener("pointermove", function (e) {
+      if (!draggingMarker) return;
+      var rect = sandboxSvg.getBoundingClientRect();
+      var svgX = ((e.clientX - rect.left) / (rect.width || 1)) * W;
+      var rawT = tViewMin + ((svgX - pad.left) / pW) * (tViewMax - tViewMin);
+      var snapped = Math.round(Math.min(20.5, Math.max(9.9, rawT)) * 10) / 10;
+      if (window.MonographInteract) {
+        window.MonographInteract.setState("burst2Time", Number(snapped.toFixed(1)));
+      }
+    });
+    var endMarker = function () { draggingMarker = false; };
+    sandboxSvg.addEventListener("pointerup", endMarker);
+    sandboxSvg.addEventListener("pointercancel", endMarker);
+    sandboxSvg.appendChild(dragZone);
+
+    // Sync verdict bar
+    if (verdictBar) {
+      if (breachActive) {
+        verdictBar.setAttribute("data-alert", "danger");
+        verdictBar.textContent = "在 t₂ = " + d.t2.toFixed(1) + "s 时发生 2 倍穿透：固定窗口 10 秒滑窗峰值飙至 " +
+          d.fwPeak + " 次（配额 C = " + d.C + "）；Cloudflare 加权计数压在 " + d.wcPeak + " 次，令牌桶 " +
+          d.tbPeak + " 次，滑动日志严格等于 " + d.slPeak + " 次。向左拖到 9.9s 或向右拖过 19.8s 即可消除穿透。";
+      } else {
+        verdictBar.setAttribute("data-alert", "ok");
+        verdictBar.textContent = d.t2 < 10.0
+          ? "t₂ = " + d.t2.toFixed(1) + "s 仍在同一窗口 [0, 10s) 内，固定窗口直接拦截第二波（10 秒峰值 " + d.fwPeak + " 次 = 配额 C）。"
+          : "t₂ = " + d.t2.toFixed(1) + "s 已与第一波（9.8s）间隔超过 10 秒，两波不再叠加，固定窗口峰值回落至 " + d.fwPeak + " 次。";
+      }
+    }
+  }
+
+  /* ── 4. Section 04 Redis Memory Pressure SVG ──────────────────────────── */
+  var memSvg = doc.getElementById("memory-svg");
+  var memVerdict = doc.getElementById("memory-verdict");
+
+  function renderMemoryChart() {
+    if (!memSvg) return;
+    clearEl(memSvg);
+
+    var st = window.MonographInteract ? window.MonographInteract.getState() : {};
+    var keysWan = Number(st.activeKeys || 100); // unit: 10k keys
+    var quota = Number(st.memQuota || 100);
+    var keys = keysWan * 10000;
+
+    // Realistic Redis per-key footprint:
+    // Fixed window / Weighted counter: ~80 bytes per active key (Redis object + key + 1-2 ints)
+    // Token bucket (hash/string): ~120 bytes per key
+    // Sliding log (ZSET): ~96 bytes base + ~72 bytes per timestamp entry * quota
+    var gb = 1024 * 1024 * 1024;
+    var fwGB = (keys * 80) / gb;
+    var wcGB = (keys * 112) / gb;
+    var tbGB = (keys * 128) / gb;
+    var slGB = (keys * (96 + quota * 72)) / gb;
+
+    var W = 860, H = 205;
+    var pad = { top: 26, right: 110, bottom: 26, left: 168 };
+    var pW = W - pad.left - pad.right;
+    var maxVal = Math.max(20, slGB * 1.12);
+
+    function xFor(v) { return pad.left + pW * (v / maxVal); }
+
+    // 16 GB limit line
+    var limitX = xFor(16);
+    memSvg.appendChild(svgEl("line", {
+      x1: limitX, y1: pad.top - 4, x2: limitX, y2: H - pad.bottom + 4,
+      stroke: "var(--accent)", "stroke-width": 1.3, "stroke-dasharray": "4 3"
+    }));
+    memSvg.appendChild(svgEl("text", {
+      x: limitX, y: 15, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 700
+    }, "16 GB 单节点内存上限"));
+
+    var rows = [
+      { label: "固定窗口 O(N)", val: fwGB, color: "var(--ink-secondary)" },
+      { label: "Cloudflare 加权 O(N)", val: wcGB, color: "var(--accent-secondary)" },
+      { label: "Redis 令牌桶 O(N)", val: tbGB, color: "var(--ok)" },
+      { label: "ZSET 滑动日志 O(N·C)", val: slGB, color: slGB > 16 ? "var(--accent)" : "var(--warn)" }
+    ];
+
+    var rowH = (H - pad.top - pad.bottom) / rows.length;
+    rows.forEach(function (r, idx) {
+      var y = pad.top + idx * rowH + 6;
+      var bw = Math.max(3, xFor(r.val) - pad.left);
+      memSvg.appendChild(svgEl("text", {
+        x: pad.left - 12, y: y + 15, "text-anchor": "end",
+        fill: "var(--ink-primary)", "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 600
+      }, r.label));
+      memSvg.appendChild(svgEl("rect", {
+        x: pad.left, y: y + 2, width: bw, height: 18, rx: 2,
+        fill: r.color
+      }));
+      var valText = r.val >= 1 ? r.val.toFixed(2) + " GB" : (r.val * 1024).toFixed(0) + " MB";
+      memSvg.appendChild(svgEl("text", {
+        x: pad.left + bw + 8, y: y + 15,
+        fill: r.val > 16 ? "var(--accent)" : "var(--ink-primary)",
+        "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700
+      }, valText));
+    });
+
+    if (memVerdict) {
+      var over = slGB > 16;
+      memVerdict.setAttribute("data-alert", over ? "danger" : "ok");
+      memVerdict.textContent = keysWan + " 万活跃 Key × 配额 " + quota + " req：ZSET 滑动日志占用 " +
+        slGB.toFixed(2) + " GB" + (over ? "（已击穿 16 GB 单节点内存上限）" : "（尚在 16 GB 内，但随配额线性膨胀）") +
+        "，而 Cloudflare 加权计数仅需 " + (wcGB * 1024).toFixed(0) + " MB。";
+    }
+  }
+
+  /* ── 5. Annotated Lua Code Line Highlighting ──────────────────────────── */
+  doc.querySelectorAll(".mg-code-line").forEach(function (line) {
+    line.addEventListener("click", function () {
+      doc.querySelectorAll(".mg-code-line").forEach(function (other) {
+        other.classList.toggle("is-active", other === line);
+      });
+    });
+  });
+
+  /* ── 6. Sync all dynamic charts on state/theme updates ────────────────── */
+  doc.addEventListener("monograph:state", function () {
+    renderSandbox();
+    renderMemoryChart();
+  });
+
+  doc.addEventListener("monograph:theme", function () {
+    renderTheater();
+    renderScrollyChart();
+    renderSandbox();
+    renderMemoryChart();
+  });
+
+  if (doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", function () {
+      renderSandbox();
+      renderMemoryChart();
+    });
+  } else {
+    renderSandbox();
+    renderMemoryChart();
+  }
+})(document);
+
+  </script>
+</body>
+</html>

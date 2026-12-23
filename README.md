@@ -2,10 +2,10 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Two agent skills for proactive blind-spot discovery and publication-grade technical reporting.
+Two agent skills for proactive blind-spot discovery and publication-grade technical or decision reporting.
 
 - **`zpd-scout`**: Finds unknown unknowns in a reader's Zone of Proximal Development (ZPD), checks primary external sources, and writes a structured Insight Brief.
-- **`explorable-report`**: Turns an Insight Brief, research notes, or technical findings into Markdown, structured JSON, a Typst PDF monograph, or an interactive HTML essay.
+- **`explorable-report`**: Turns an Insight Brief, research notes, consumer/lifestyle comparison, or technical findings into Markdown, structured JSON, a Typst PDF monograph, or an interactive HTML essay.
 
 Both skills mirror the user's language in prose while keeping JSON keys and technical identifiers in English. Neither skill depends on a private database, bot framework, or hosted backend.
 
@@ -41,24 +41,32 @@ User context + history
 ```
 
 1. `zpd-scout` handles topic selection, deduplication, and primary source verification. Passing an Insight Brief instead of raw links keeps downstream rendering accurate.
-2. `explorable-report` handles layout, anti-slop prose editing, charts, and comprehension checks. When called standalone without a brief, it runs a lightweight verification pass on missing figures and references.
+2. `explorable-report` handles register selection (`brief` vs `monograph`), layout, anti-slop prose editing, multi-family visuals, and comprehension checks. When called standalone without a brief, it runs a lightweight verification pass on missing figures and references.
 
-## Why HTML and PDF share one locked design system
+## Why HTML and PDF share one locked subtractive design system
 
-When models write raw CSS from scratch, interactive HTML often drifts into loud dark dashboards or flat `<div>` bars. `explorable-report` prevents style drift by locking visual tokens and interactive behaviors inside `skills/explorable-report/assets/`:
+When models write raw CSS from scratch, interactive HTML often drifts into loud dark dashboards, boxed-out cards, or system-font walls of text. `explorable-report` (`v1.1.0`) prevents drift by locking visual tokens and interactive behaviors inside `skills/explorable-report/assets/`:
 
-- **Two locked editorial themes**: Archival Paper (`paper`, default) and Minimalist Charcoal (`charcoal`, matte dark paper with no neon glows, gradients, or saturated rainbow palettes).
-- **One shared visual language across PDF and HTML**: `assets/monograph.css`, `assets/echarts-monograph-theme.js`, and `assets/monograph.typ` use the same ink palette, tabular numerals, Tufte margin grid, and Booktabs tables.
+- **Editorial Webfont typography**: Non-blocking Webfonts pair `Newsreader` (display headlines, pull quotes, and large display numerals) with `Inter` + crisp CJK sans prose (`PingFang SC` / `Noto Sans SC`) and `JetBrains Mono` (`tabular-nums`, slashed zero), while degrading cleanly offline.
+- **Two locked subtractive themes**: Refined Archival Paper (`paper` `#fcfcfb`, default) and Minimalist Charcoal (`charcoal` `#131416`, matte dark paper with zero neon glows, zero gradients, and zero box fatigue—separating groups with whitespace and 1px hairlines instead of nested card borders).
+- **Two-track register (`brief` vs `monograph`)**:
+  - `brief` (`data-register="brief"`): Monocle / Wirecutter clarity for everyday consumer, lifestyle, travel, and comparison briefs—upfront 30-second verdict, `quiz: off`, no formula bands, 0–2 visuals max, and optional `data-scrub` calculators only when parameters flip the verdict.
+  - `monograph` (`data-register="monograph"`): Distill.pub / NYT Upshot depth for technical, scientific, and ZPD essays—above-the-fold 0ms inline SVG/Canvas living mechanism theater, direct-labeled scrollytelling (`min-height: 46vh` desktop steps), local mirrored controls, native MathML formulas, and active comprehension checks.
+- **Multi-visual family routing**: Native Booktabs tables for specs, zero-dependency inline SVG/Canvas for living mechanisms, direct-labeled ECharts (`MonographECharts`, muted background series, omitted legends when `<= 3` series), and optional transparent RGBA cutout illustrations with quiet margin leader labels.
 - **Zero-dependency declarative interactivity (`assets/monograph-interact.js`)**:
-  - `data-scrub`: Drag numbers inline inside prose to recompute conclusions and update charts live.
-  - `data-scrolly` and `data-focus`: Step diagrams forward on scroll and cross-highlight graphics when hovering terms in prose.
-  - `data-quiz`: Active prediction and choice cards where readers commit an answer before seeing the mechanism.
+  - `data-scrub`: Drag numbers inline or inside sticky stage bars, with automatic bidirectional mirroring across all instances on the page.
+  - `data-scrolly` and `data-focus`: Step diagrams forward on scroll and cross-highlight curves when hovering terms in prose.
+  - `data-quiz` and `data-quiz-draw`: Active choice, numeric slider prediction, and NYT "You Draw It" interactive SVG bar prediction where readers sketch their forecast before revealing reality.
   - `data-cite`: Floating archival citation cards on superscript hover or click, hydrated from one JSON source manifest.
-- **Full i18n**: Built-in `en` and `zh-CN` dictionaries localize chrome, buttons, tooltips, running headers, and colophons automatically.
 
 ## Output previews
 
-### Explorable HTML (locked `paper` and `charcoal` themes)
+### Live interactive HTML demos (`v1.1.0`)
+
+- **Monograph track**: [`docs/previews/rate-limiting-monograph.html`](docs/previews/rate-limiting-monograph.html) — Above-the-fold 60fps 3-lane state-machine theater (`9.8s -> 10.0s -> 10.2s`), direct-labeled scrollytelling, sandbox with a directly draggable burst-2 timeline marker + 200/429 barcode event rug + Cloudflare weighted counter, interactive Redis memory pressure chart, 12-line annotated Lua token bucket, and "You Draw It" prediction.
+- **Brief track**: [`docs/previews/home-storage-brief.html`](docs/previews/home-storage-brief.html) — Chinese everyday decision brief comparing 2-bay RAID 1 NAS vs cloud subscriptions with live-flipping verdict across `storageTB` and `years` scrubbers.
+
+### Visual snapshots (locked `paper` and `charcoal` themes)
 
 | Archival Paper + `data-scrub` + floating `data-cite` | Scroll-driven `data-scrolly` + sticky ECharts |
 |---|---|
@@ -87,20 +95,20 @@ Files:
 - `skills/zpd-scout/references/brief-schema.md`: Insight Brief v1 JSON and Markdown contract.
 - `skills/zpd-scout/references/context-and-history.md`: Tiered profile and deduplication file formats.
 
-### `explorable-report` (v1.0.0)
+### `explorable-report` (v1.1.0)
 
-Use for finished deep dives, technical decision memos, postmortems, print-grade PDFs, interactive web essays, or structured JSON dispatches. For quick one-paragraph everyday answers, use a lightweight skill such as `explain`.
+Use for finished deep dives, technical decision memos, consumer/lifestyle comparison briefs, postmortems, print-grade PDFs, interactive web essays, or structured JSON dispatches. Casual one-sentence lookups should stay as direct answers without forcing a multi-section report.
 
 | Output | Best for | Visual stack |
 |---|---|---|
 | Markdown | Chat reading, docs, knowledge bases | Clean tables, structured callouts, citations |
 | Generic Structured JSON | Frontend adapters, APIs, newsletter pipelines | 4 declarative primitives (`kpi-strip`, `metric-compare`, `timeline`, `before-after`) |
 | Typst PDF (`.typ` -> `.pdf`) | Static monographs, archival reports, print sharing | Locked `assets/monograph.typ`, `Lilaq`, `Fletcher`, `CeTZ`, `gentle-clues` |
-| Explorable HTML (`.html`) | Interactive explainers, live parameter labs | Locked `assets/monograph.css`, `echarts-monograph-theme.js`, `monograph-interact.js`, `ECharts`, `KaTeX` |
+| Explorable HTML (`.html`) | Interactive monographs & decision briefs | Locked `assets/monograph.css`, `echarts-monograph-theme.js`, `monograph-interact.js`, Webfonts, SVG/Canvas, MathML, ECharts |
 
 Built-in editorial rules (zero external skill dependencies):
-- **Clarity and anti-slop**: Short sentences, active voice, consistent naming, and built-in English and Chinese anti-AI-slop rules. Prose edits never change numbers, versions, dates, URLs, or JSON keys.
-- **Adaptive comprehension checks (`quiz: auto | on | off`)**: Includes 3 concrete, answerable, non-open-ended check questions by default for cognitive-expansion and learning essays, and turns them off by default for decision memos and postmortems.
+- **Clarity, subtraction, and anti-slop**: Short sentences, active voice, consistent naming, no filler static KPI cards, declarative figure takeaways instead of `Figure 1:` prefixes, and built-in English and Chinese anti-AI-slop rules. Prose edits never change numbers, versions, dates, URLs, or JSON keys.
+- **Adaptive comprehension checks (`quiz: auto | on | off`)**: Includes 3 concrete, answerable, non-open-ended check questions by default in `monograph` register for cognitive-expansion and learning essays, and turns them off by default in `brief` register, decision memos, and postmortems.
 
 ## Optional local tools
 

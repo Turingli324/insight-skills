@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="paper" data-register="monograph">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monograph Report Title</title>
-  <!-- Optional KaTeX for math equations (graceful monospace fallback offline) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <!-- Non-blocking editorial Webfonts (Latin first, chunked CJK serif for display headings) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Serif+SC:wght@600;700&display=swap" />
   <style>
     /* INLINE assets/monograph.css VERBATIM HERE — DO NOT INVENT FREEFORM CSS */
   </style>
@@ -22,7 +24,7 @@
 
   <main class="mg-page">
     <div class="mg-offline-note" id="mg-offline-note">
-      Offline fallback active: external charting/math libraries did not load; prose, tables, and declarative controls remain fully usable.
+      Offline fallback active: external libraries did not load; inline SVG visuals, prose, tables, and declarative controls remain fully usable.
     </div>
 
     <section class="mg-masthead">
@@ -40,9 +42,14 @@
       <p>Bottom-line verdict in one concrete sentence.</p>
     </aside>
 
-    <!-- Populate sections with .mg-row (.mg-prose + .mg-sidenote),
-         data-scrub inline numbers, data-scrolly steps + sticky chart,
-         data-focus terms, data-cite superscripts, and data-quiz active cards. -->
+    <!-- Populate sections:
+         - For data-register="monograph": .mg-row (.mg-prose + .mg-sidenote),
+           above-the-fold inline SVG/Canvas living visual, native MathML formulas,
+           data-scrub inline numbers, data-scrolly steps + sticky chart,
+           data-focus terms, data-cite superscripts, and data-quiz / data-quiz-draw cards.
+         - For data-register="brief": crisp .mg-brief-verdict lead, optional .mg-brief-strip
+           when 1-2 parameters flip the decision, 0-2 direct-labeled visuals,
+           hairline Booktabs matrix, and compact inline sources. -->
 
     <footer class="mg-sources">
       <h2>Verified Primary Sources</h2>
@@ -62,8 +69,8 @@
     ]
   </script>
 
+  <!-- Optional CDN libraries (prefer native MathML + inline SVG/Canvas so core visuals load in 0ms offline) -->
   <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script>
     /* INLINE assets/echarts-monograph-theme.js AND assets/monograph-interact.js VERBATIM HERE */
     /* Then attach ONLY topic-specific simulation/chart listeners to monograph:state / monograph:step / monograph:theme */

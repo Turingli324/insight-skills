@@ -2,10 +2,10 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-两个面向 AI Agent 的通用开源技能，分别负责「主动发现认知盲区」与「生成出版级多端深度报告」。
+两个面向 AI Agent 的通用开源技能，分别负责「主动发现认知盲区」与「生成出版级多端深度报告与决策简报」。
 
 - **`zpd-scout`**：基于维果茨基最近发展区（ZPD）与决策价值双闸门，结合个人上下文主动发现你不知道自己该问的盲区主题，查证真实一手来源，输出结构化 `Insight Brief`。
-- **`explorable-report`**：把 `Insight Brief`、研究笔记或工程排查结论渲染为四种原生形态：Markdown、通用结构化 JSON、Typst 出版级矢量 PDF，或可探索交互网页 HTML。
+- **`explorable-report`**：把 `Insight Brief`、研究笔记、消费/生活决策对比或工程排查结论渲染为四种原生形态：Markdown、通用结构化 JSON、Typst 出版级矢量 PDF，或可探索交互网页 HTML。
 
 两个技能的指令与字段保持平台无关，不绑定任何私有数据库、消息平台或特定宿主环境；正文与界面文案自动跟随用户语言（中文/英文）输出。
 
@@ -41,24 +41,32 @@ npx skills add Turingli324/insight-skills
 ```
 
 1. `zpd-scout` 负责选题、去重与外网一手信源核查。交接的是提炼好的 `Insight Brief` 而非零散链接，避免下游渲染丢失论点。
-2. `explorable-report` 负责版式渲染、去 AI 味精修、专业图表与原理检验题。单独调用且缺少外部信源时，会自动做一轮轻量联网核查。
+2. `explorable-report` 负责档位路由（`brief` 轻简报 vs `monograph` 深度专刊）、去框减法排版、多模态图谱路由与原理检验题。单独调用且缺少外部信源时，会自动做一轮轻量联网核查。
 
-## 如何用锁定设计系统统一 PDF 与 HTML 审美
+## 如何用锁定减法设计系统统一 PDF 与 HTML 审美
 
-让模型自由手写 CSS 时，网页很容易滑向高饱和暗黑仪表盘或粗糙的 `<div>` 进度条。`explorable-report` 将视觉层和交互运行时固化在 `skills/explorable-report/assets/` 中，禁止模型随意发明样式：
+让模型自由手写 CSS 时，网页很容易滑向高饱和暗黑仪表盘、层层套盒的灰框卡片或默认系统宋体堆砌。`explorable-report`（`v1.1.0`）将视觉层与交互运行时固化在 `skills/explorable-report/assets/` 中：
 
-- **两套锁定纸刊主题**：默认「浅色纸刊（`paper`）」与可选「极简炭黑纸基（`charcoal`）」，禁用霓虹发光、渐变大卡片与默认高饱和彩虹色。
-- **PDF 与 HTML 共用同一套版式语言**：`assets/monograph.css`、`assets/echarts-monograph-theme.js` 与 `assets/monograph.typ` 使用同一套油墨色板、等宽数字、Tufte 右栏边注与三线表规范。
+- **出版级 Webfont 排版层级**：`Newsreader` 衬线领衔主标题、章节标题、引语与大号显示数字；`Inter` 搭配 `PingFang SC` / `Noto Sans SC` 负责长文正文与 UI 标签，避免 Windows 下宋体正文发虚；`JetBrains Mono` 负责等宽带斜线零数字。支持非阻塞加载与离线优雅降级。
+- **两套锁定减法纸刊主题**：默认「浅色纸刊（`paper` `#fcfcfb`）」与可选「极简炭黑纸基（`charcoal` `#131416`）」。剥离冗余边框与灰底套盒，改用留白、1px 细线分隔与直标曲线传递层级，严禁霓虹发光、渐变大卡片与教材式 `图 1：` 前缀。
+- **双档位内容规制（`brief` vs `monograph`）**：
+  - `brief` 轻简报档（`data-register="brief"`）：面向消费决策、生活指南、行程预算与产品对比，采用 Monocle / Wirecutter 杂志感。首屏即给 30 秒结论，默认关闭检验题、不塞公式带与强制滑块；仅在 1–2 个真实参数能翻转结论时挂载轻量 `data-scrub` 计算条。
+  - `monograph` 深度专刊档（`data-register="monograph"`）：面向机制拆解、技术架构与 ZPD 认知拓展，采用 Distill.pub / NYT Upshot 质感。包含首屏 0ms 内联 SVG/Canvas 活体状态机剧场、桌面端 `min-height: 46vh` 顺滑滚动分镜、舞台内就地镜像滑块、原生 MathML 公式与「由你绘制」交互预测题。
+- **多视觉家族路由**：规格对比优先原生三线表；状态机与物理流程用零依赖内联 SVG/Canvas；定量沙盒用直标端点、淡化背景组的 ECharts；实物解剖/生活方式结构图支持透明底抠图搭配留白引导线标签。
 - **零依赖声明式交互运行时（`assets/monograph-interact.js`）**：
-  - `data-scrub` 行内拖拽数值：直接在正文里左右拖动关键参数，实时联动更新上下文结论与 ECharts 图表。
-  - `data-scrolly` 滚动分镜与 `data-focus` 文图交叉高亮：随阅读滚动推进固定图解，悬停正文术语高亮对应图形元素。
-  - `data-quiz` 主动式检验题：读者先提交预测数值或做出选择，再揭晓真实结果与机制推导，而非被动展开折叠文本。
-  - `data-cite` 悬浮纸质溯源卡：悬停或点击上标引用直接弹出核验来源卡片，无需跳到页底。
-- **全链路 i18n**：内置 `zh-CN` / `en` 文案字典，页眉、按钮、提示语、答案区与参考来源全部自动随报告语言切换。
+  - `data-scrub` 双向镜像拖拽数值：正文与粘性实验台内的同名参数自动双向同步。
+  - `data-scrolly` 滚动分镜与 `data-focus` 文图交叉高亮：随滚动推进高亮单条曲线并淡化其余对比线。
+  - `data-quiz` 与 `data-quiz-draw` 主动式预测检验：支持选择题、数值滑块以及 NYT 风格的“由你绘制”SVG 柱高预测。
+  - `data-cite` 悬浮纸质溯源卡：悬停或点击上标直接弹出核验摘录与原文链接。
 
 ## 实机输出预览
 
-### 可探索交互 HTML（锁定 `paper` 与 `charcoal` 双主题）
+### 可探索交互 HTML 双示范（`v1.1.0`）
+
+- **`monograph` 深度专刊示范**：[`docs/previews/rate-limiting-monograph.html`](docs/previews/rate-limiting-monograph.html) — 首屏 60fps 三通道限流状态机剧场（`9.8s → 10.0s → 10.2s`）、直标曲线滚动分镜、支持直接在时间轴上拖动第二波突发时刻与底部 `200/429` 事件条码带的实验沙盒（含 Cloudflare 加权滑动窗口）、交互式 Redis 内存膨胀图、12 行带行注释 Lua 令牌桶脚本，以及「由你绘制」交互预测题。
+- **`brief` 消费决策简报示范**：[`docs/previews/home-storage-brief.html`](docs/previews/home-storage-brief.html) — 《家庭数据备份怎么选：自建双盘位 NAS 还是直接买云盘？》，展示无公式、无考题的杂志感排版，拖动「数据总量」与「使用年限」即可实时翻转首屏决策结论与回本拐点图。
+
+### 视觉渲染截图（锁定 `paper` 与 `charcoal` 双主题）
 
 | 浅色纸刊 + `data-scrub` 行内拖拽 + `data-cite` 浮层引文卡 | `data-scrolly` 滚动分镜 + 粘性 ECharts 图解 |
 |---|---|
@@ -87,20 +95,20 @@ npx skills add Turingli324/insight-skills
 - `skills/zpd-scout/references/brief-schema.md`：`Insight Brief v1` JSON 与 Markdown 契约。
 - `skills/zpd-scout/references/context-and-history.md`：分层画像与防重文件格式约定。
 
-### `explorable-report`（v1.0.0）
+### `explorable-report`（v1.1.0）
 
-适用于正式深度报告、技术选型备忘录、事故复盘、Typst 出版级 PDF 专刊、交互式科普网页或结构化 JSON 报道。日常两三句话的简单概念问答请继续使用轻量 `explain` 类技能。
+适用于正式深度报告、技术选型备忘录、消费决策简报、事故复盘、Typst 出版级 PDF 专刊、交互式科普网页或结构化 JSON 报道。日常一两句话的简单查询直接简洁作答即可，无需强行套用多章节报告壳。
 
 | 输出形态 | 适用场景 | 可视化与排版栈 |
 |---|---|---|
 | Markdown | 对话直读、项目文档、知识库沉淀 | 清晰表格、结论前置结构与一手引用 |
 | 通用结构化 JSON | 下游前端适配器、API、自动化专栏 | 4 类声明式原语（`kpi-strip`、`metric-compare`、`timeline`、`before-after`） |
 | Typst PDF（`.typ` -> `.pdf`） | 静态视觉专刊、打印分享、长期归档 | 锁定模板 `assets/monograph.typ` + `Lilaq`、`Fletcher`、`CeTZ`、`gentle-clues` |
-| 可探索交互 HTML（`.html`） | 交互式原理讲解、实时参数实验台 | 锁定 `assets/monograph.css`、`echarts-monograph-theme.js`、`monograph-interact.js` + `ECharts`、`KaTeX` |
+| 可探索交互 HTML（`.html`） | 深度专刊与交互式决策简报 | 锁定 `assets/monograph.css`、`echarts-monograph-theme.js`、`monograph-interact.js` + Webfont、内联 SVG/Canvas、原生 MathML、ECharts |
 
 内置编辑约束（零外部技能依赖）：
-- **清晰直白与去 AI 味**：短句、主动语态、全文术语一致，内置中英文去 AI 味检查表；润色严禁改动任何数字、版本号、日期、URL 或 JSON 键名。
-- **自适应原理检验题（`quiz: auto | on | off`）**：认知拓展与学习类报告默认开启 3 道具体、可回答的非开放式检验题；技术决策与事故复盘默认关闭。
+- **清晰直白、减法与去 AI 味**：短句、主动语态、全文术语一致，禁止用静态常量充当 KPI 卡、禁止教材式 `图 1：` 编号前缀；润色严禁改动任何数字、版本号、日期、URL 或 JSON 键名。
+- **自适应原理检验题（`quiz: auto | on | off`）**：`monograph` 深度专刊与认知拓展默认开启 3 道具体、可回答的非开放式检验题；`brief` 轻简报、技术决策与事故复盘默认关闭。
 
 ## 可选本地依赖
 

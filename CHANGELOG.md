@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-24
+
+### 新增
+- **出版级 Webfont 排版层级**：在 `assets/monograph-shell.html` 与 `assets/monograph.css` 中引入非阻塞 Google Fonts（`Newsreader` 显示标题/引语/大号数字、`Inter` + 中文无衬线正文、`JetBrains Mono` 等宽斜线零），离线自动降级本地字体；同步更新 `assets/echarts-monograph-theme.js` 字体栈。
+- **双档位内容规制（`register: auto | brief | monograph`）**：新增 `brief` 轻简报模式（`data-register="brief"`），面向消费决策、生活与产品对比，首屏直给结论且默认关闭公式带、滚动分镜与检验题；保留 `monograph` 深度专刊模式全套交互能力。
+- **多视觉家族路由规范**：在 `SKILL.md` 与 `references/explorable-html-guide.md` 中明确按内容选择原生三线表、0ms 零依赖内联 SVG/Canvas 活体机制图、直标曲线 ECharts、透明底抠图+留白引导线标签与原生 MathML 公式。
+- **交互运行时升级（`assets/monograph-interact.js` v1.1.0）**：支持页面多处同名 `[data-scrub]` 双向自动镜像同步、键盘 `Home`/`End` 与双击重置默认参数，并新增声明式 **`data-quiz-draw`**（“由你绘制”交互式 SVG 柱高预测）。
+- **双示范 HTML 实机预览**：重构 `docs/previews/rate-limiting-monograph.html`（含 60fps 三通道限流状态机、可拖拽 `t₂` 突发标记与 `200/429` 事件条码带、Cloudflare 加权滑动窗口、Redis 内存膨胀对比与 12 行 Lua 令牌桶），新增 `docs/previews/home-storage-brief.html`（家庭 NAS vs 云盘成本拐点简报）。
+
+### 变更
+- **减法去框排版与精修纸刊色板**：`paper` 调整为 `#fcfcfb` 纸白、`charcoal` 调整为 `#131416` 炭黑，剥离 `.mg-tldr`、`.mg-kpi`、`.mg-formula-card`、`.mg-stage`、`.mg-scrolly-graphic`、`.mg-scrolly-step`、`.mg-compare-col` 与 `.mg-quiz-card` 的冗余矩形框线与灰底套盒，并将桌面端 `.mg-scrolly-step` 高度提升至 `min-height: 46vh` 以确保滚动触发顺滑。
+- **去 AI 味与图表约束强化**：禁止在 KPI 卡填充 `O(1)` / `429` 等静态常量，禁止 `图 1：` / `Figure 1:` 教材前缀与跨区块重复引言，要求曲线直接端点标注并在 `<= 3` 条线时省略图例。
+- **文档清理**：同步更新 `README.md` 与 `README.zh-CN.md`，移除已下线的 `explain` 技能引用。
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

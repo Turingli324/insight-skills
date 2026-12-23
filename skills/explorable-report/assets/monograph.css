@@ -1,22 +1,23 @@
 /* ==========================================================================
-   explorable-report — Locked Editorial Monograph Stylesheet (v1.0.0)
+   explorable-report — Locked Editorial Monograph Stylesheet (v1.1.0)
    Themes: data-theme="paper" (default) | data-theme="charcoal"
+   Registers: data-register="monograph" (default) | data-register="brief"
    Rule: Models MUST inline or link this file verbatim. Do not invent custom
    neon palettes, gradient cards, or ad-hoc CSS frameworks on top of it.
    ========================================================================== */
 
 :root,
 [data-theme="paper"] {
-  --bg-page: #fbfaf7;
-  --bg-surface: #f3f1ec;
+  --bg-page: #fcfcfb;
+  --bg-surface: #f5f4f0;
   --bg-elevated: #ffffff;
-  --bg-invert: #18191d;
-  --ink-primary: #18191d;
-  --ink-secondary: #4e535e;
-  --ink-muted: #767b87;
-  --ink-invert: #f3f1ec;
-  --rule-strong: #18191d;
-  --rule-hairline: #ddd9d0;
+  --bg-invert: #141518;
+  --ink-primary: #141518;
+  --ink-secondary: #525760;
+  --ink-muted: #7a7f8a;
+  --ink-invert: #fcfcfb;
+  --rule-strong: #141518;
+  --rule-hairline: #e5e3dc;
   --accent: #b43620;
   --accent-soft: #f9ece8;
   --accent-secondary: #1f446e;
@@ -25,40 +26,43 @@
   --ok-soft: #eaf4ef;
   --warn: #9a5b13;
   --warn-soft: #fbf3e6;
-  --shadow-popover: 0 8px 24px rgba(24, 25, 29, 0.11);
+  --series-muted: #cfd3d9;
+  --shadow-popover: 0 10px 28px rgba(20, 21, 24, 0.12);
 
-  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
-  --font-sans: "Noto Sans SC", "PingFang SC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --font-display: "Newsreader", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-serif: var(--font-display);
+  --font-sans: "Inter", "PingFang SC", "Noto Sans SC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 
   --measure: 660px;
-  --margin-col: 230px;
-  --stage-max: 1020px;
-  --gutter: 42px;
+  --margin-col: 232px;
+  --stage-max: 1040px;
+  --gutter: 44px;
   --radius-xs: 2px;
   --radius-sm: 4px;
 }
 
 [data-theme="charcoal"] {
-  --bg-page: #141517;
-  --bg-surface: #1b1d20;
+  --bg-page: #131416;
+  --bg-surface: #1a1c1f;
   --bg-elevated: #202327;
-  --bg-invert: #eceae4;
-  --ink-primary: #e8e6e0;
-  --ink-secondary: #a8a69f;
-  --ink-muted: #7e7d77;
-  --ink-invert: #141517;
+  --bg-invert: #eae8e2;
+  --ink-primary: #eae8e2;
+  --ink-secondary: #a6a49d;
+  --ink-muted: #787771;
+  --ink-invert: #131416;
   --rule-strong: #d4d1c9;
-  --rule-hairline: #2c2f35;
+  --rule-hairline: #2a2d33;
   --accent: #d46a4e;
-  --accent-soft: rgba(212, 106, 78, 0.13);
+  --accent-soft: rgba(212, 106, 78, 0.14);
   --accent-secondary: #7ea1c4;
   --accent-secondary-soft: rgba(126, 161, 196, 0.12);
   --ok: #6ea88b;
-  --ok-soft: rgba(110, 168, 139, 0.13);
+  --ok-soft: rgba(110, 168, 139, 0.14);
   --warn: #c99752;
-  --warn-soft: rgba(201, 151, 82, 0.13);
-  --shadow-popover: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --warn-soft: rgba(201, 151, 82, 0.14);
+  --series-muted: #3e4249;
+  --shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.48);
 }
 
 *,
@@ -70,6 +74,7 @@
 html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
 }
@@ -78,9 +83,9 @@ body {
   margin: 0;
   background: var(--bg-page);
   color: var(--ink-primary);
-  font-family: var(--font-serif);
-  font-size: 1.03rem;
-  line-height: 1.82;
+  font-family: var(--font-sans);
+  font-size: 1.01rem;
+  line-height: 1.78;
   font-variant-numeric: tabular-nums;
 }
 
@@ -114,16 +119,18 @@ body {
 .mg-kicker {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
 }
 
 .mg-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .mg-btn {
@@ -156,36 +163,46 @@ body {
   opacity: 0.88;
 }
 
-/* ── Page Container & Tufte Editorial Grid ───────────────────────────────── */
+.mg-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── Page Container & Masthead ───────────────────────────────────────────── */
 
 .mg-page {
   max-width: var(--stage-max);
   margin: 0 auto;
-  padding: 36px 24px 88px;
+  padding: 40px 24px 96px;
+}
+
+[data-register="brief"] .mg-topbar,
+[data-register="brief"] .mg-page {
+  max-width: 780px;
 }
 
 .mg-masthead {
-  max-width: calc(var(--measure) + 80px);
+  max-width: calc(var(--measure) + 100px);
   padding-bottom: 24px;
-  border-bottom: 2px solid var(--rule-strong);
+  border-bottom: 1.5px solid var(--rule-strong);
   margin-bottom: 28px;
 }
 
 .mg-title {
   margin: 10px 0 14px;
-  font-family: var(--font-sans);
-  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3.5vw, 2.65rem);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
 
 .mg-deck {
   margin: 0 0 18px;
-  font-family: var(--font-serif);
-  font-size: 1.1rem;
-  line-height: 1.68;
+  font-family: var(--font-sans);
+  font-size: 1.08rem;
+  line-height: 1.66;
   color: var(--ink-secondary);
 }
 
@@ -194,68 +211,82 @@ body {
   flex-wrap: wrap;
   gap: 8px 20px;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
 }
 
-/* ── Lead Callout & KPI Strip ────────────────────────────────────────────── */
+/* ── De-boxed Lead Callout, Pull Quote & Editorial Metric Strip ──────────── */
 
 .mg-tldr {
-  max-width: calc(var(--measure) + 80px);
-  background: var(--bg-surface);
-  border-left: 3px solid var(--accent);
-  padding: 16px 20px;
-  margin: 0 0 28px;
+  max-width: calc(var(--measure) + 100px);
+  background: transparent;
+  border-left: 2.5px solid var(--accent);
+  padding: 2px 0 2px 18px;
+  margin: 0 0 30px;
 }
 
 .mg-tldr-label {
   display: block;
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--accent);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .mg-tldr p {
   margin: 0;
   font-size: 0.98rem;
   line-height: 1.72;
+  color: var(--ink-primary);
+}
+
+.mg-pullquote {
+  margin: 26px 0;
+  padding: 14px 0 14px 20px;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  line-height: 1.54;
+  color: var(--ink-primary);
 }
 
 .mg-kpi-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px;
-  margin: 0 0 40px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px 24px;
+  margin: 0 0 36px;
 }
 
 .mg-kpi {
-  background: var(--bg-surface);
-  border: 1px solid var(--rule-hairline);
-  border-top: 2px solid var(--rule-strong);
-  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 12px 0 4px;
 }
 
 .mg-kpi[data-tone="accent"] {
   border-top-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .mg-kpi-label {
   font-family: var(--font-sans);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--ink-secondary);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
-.mg-kpi-value {
-  font-family: var(--font-mono);
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1.15;
+.mg-kpi-value,
+.mg-display-num {
+  font-family: var(--font-display);
+  font-size: 2.05rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ink-primary);
 }
 
@@ -264,40 +295,138 @@ body {
 }
 
 .mg-kpi-delta {
-  margin-top: 5px;
+  margin-top: 4px;
   font-family: var(--font-sans);
   font-size: 0.76rem;
   color: var(--ink-muted);
 }
 
+/* ── Brief Register Components ───────────────────────────────────────────── */
+
+.mg-brief-verdict {
+  padding: 18px 0 20px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--rule-hairline);
+  margin: 0 0 28px;
+}
+
+.mg-brief-verdict-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.mg-brief-verdict-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.32rem, 2.4vw, 1.72rem);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink-primary);
+}
+
+.mg-brief-verdict p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--ink-secondary);
+}
+
+.mg-brief-strip {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 0;
+  margin: 0 0 24px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+.mg-brief-strip-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.mg-brief-strip-result {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-actions-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 28px;
+}
+
+.mg-actions-list li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.mg-actions-list li:last-child {
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.mg-action-num {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.25;
+}
+
 /* ── Sections & Tufte Margin Rows ────────────────────────────────────────── */
 
 .mg-section {
-  margin-top: 48px;
+  margin-top: 52px;
+}
+
+[data-register="brief"] .mg-section {
+  margin-top: 40px;
 }
 
 .mg-section-head {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--rule-hairline);
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .mg-section-num {
   font-family: var(--font-mono);
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
 }
 
 .mg-section-head h2 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 1.32rem;
+  font-family: var(--font-display);
+  font-size: 1.48rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.26;
   color: var(--ink-primary);
 }
 
@@ -306,7 +435,12 @@ body {
   grid-template-columns: minmax(0, var(--measure)) minmax(0, var(--margin-col));
   gap: var(--gutter);
   align-items: start;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
+}
+
+[data-register="brief"] .mg-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .mg-prose p {
@@ -318,7 +452,7 @@ body {
 }
 
 .mg-prose h3 {
-  margin: 22px 0 8px;
+  margin: 24px 0 8px;
   font-family: var(--font-sans);
   font-size: 1.04rem;
   font-weight: 700;
@@ -338,6 +472,8 @@ body {
 .mg-prose code {
   font-family: var(--font-mono);
   font-size: 0.87em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
   background: var(--bg-surface);
   border: 1px solid var(--rule-hairline);
   padding: 1px 5px;
@@ -345,50 +481,56 @@ body {
 }
 
 .mg-sidenote {
-  border-left: 2px solid var(--rule-hairline);
+  border-left: 1.5px solid var(--rule-hairline);
   padding: 2px 0 2px 14px;
   font-family: var(--font-sans);
   font-size: 0.82rem;
-  line-height: 1.62;
+  line-height: 1.6;
   color: var(--ink-secondary);
 }
 
 .mg-sidenote-title {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
   margin-bottom: 4px;
 }
 
-/* ── Formula Band (KaTeX or Monospace Fallback) ──────────────────────────── */
+/* ── Formula Band (Native MathML or KaTeX, De-boxed) ─────────────────────── */
 
 .mg-formula-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-  margin: 20px 0 28px;
+  gap: 20px 28px;
+  margin: 22px 0 30px;
 }
 
 .mg-formula-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--rule-hairline);
-  padding: 15px 17px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 14px 0 8px;
 }
 
 .mg-formula-title {
   font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--ink-primary);
   margin-bottom: 10px;
 }
 
 .mg-formula-math {
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
-  padding: 8px 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  padding: 6px 0;
   overflow-x: auto;
   color: var(--ink-primary);
+}
+
+.mg-formula-math math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", var(--font-display);
+  font-size: 1.04rem;
 }
 
 .mg-formula-note {
@@ -399,40 +541,41 @@ body {
   color: var(--ink-secondary);
 }
 
-/* ── Wide Stage & Chart Frames ───────────────────────────────────────────── */
+/* ── Frameless Editorial Stage & Charts ──────────────────────────────────── */
 
 .mg-stage {
-  background: var(--bg-elevated);
-  border: 1px solid var(--rule-hairline);
-  border-top: 2px solid var(--rule-strong);
-  padding: 20px 22px;
-  margin: 24px 0 28px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  padding: 24px 0;
+  margin: 28px 0 34px;
 }
 
 .mg-stage-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--rule-hairline);
+  gap: 12px 20px;
   margin-bottom: 16px;
 }
 
-.mg-stage-title {
+.mg-stage-title,
+.mg-takeaway-head {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
   font-weight: 700;
+  line-height: 1.32;
   color: var(--ink-primary);
 }
 
 .mg-stage-sub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-family: var(--font-sans);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
 }
 
 .mg-controls {
@@ -442,30 +585,43 @@ body {
   gap: 8px;
 }
 
-.mg-verdict-bar {
-  background: var(--bg-surface);
-  border-left: 3px solid var(--accent-secondary);
-  padding: 11px 14px;
-  margin: 0 0 16px;
+.mg-stage-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--rule-hairline);
+  margin-bottom: 16px;
   font-family: var(--font-sans);
   font-size: 0.86rem;
-  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.mg-verdict-bar {
+  background: transparent;
+  border-left: 2.5px solid var(--accent-secondary);
+  padding: 4px 0 4px 14px;
+  margin: 0 0 16px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.58;
   color: var(--ink-primary);
 }
 
 .mg-verdict-bar[data-alert="danger"] {
   border-left-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .mg-chart {
   width: 100%;
-  height: 300px;
+  height: 310px;
 }
 
 .mg-chart-sm {
   width: 100%;
-  height: 220px;
+  height: 230px;
 }
 
 .mg-caption {
@@ -481,7 +637,7 @@ body {
   margin-bottom: 18px;
   padding: 10px 14px;
   background: var(--warn-soft);
-  border-left: 3px solid var(--warn);
+  border-left: 2.5px solid var(--warn);
   font-family: var(--font-sans);
   font-size: 0.82rem;
   color: var(--ink-primary);
@@ -491,6 +647,106 @@ body {
   display: block;
 }
 
+/* ── Cutout Illustration + Margin Leader Labels ──────────────────────────── */
+
+.mg-cutout-figure {
+  position: relative;
+  margin: 28px 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.mg-cutout-stage {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 180px;
+  gap: 16px;
+  align-items: center;
+}
+
+.mg-cutout-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.mg-cutout-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.mg-cutout-label {
+  padding-top: 6px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.mg-cutout-label strong {
+  display: block;
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+/* ── Annotated Code Block (De-boxed) ─────────────────────────────────────── */
+
+.mg-code-annotated {
+  margin: 24px 0 28px;
+  border-top: 1px solid var(--rule-hairline);
+  border-bottom: 1px solid var(--rule-hairline);
+  padding: 14px 0;
+}
+
+.mg-code-line {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 3px 6px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.mg-code-line:hover,
+.mg-code-line.is-active {
+  background: var(--bg-surface);
+}
+
+.mg-code-ln {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-code-src {
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-feature-settings: "zero" 1;
+}
+
+.mg-code-note {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.mg-code-line.is-active .mg-code-note {
+  color: var(--accent);
+}
+
 /* ── Declarative Primitive 1: data-scrub Inline Draggable Numerals ───────── */
 
 [data-scrub] {
@@ -498,24 +754,28 @@ body {
   align-items: baseline;
   gap: 2px;
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.94em;
+  font-weight: 600;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
   color: var(--accent);
   background: var(--accent-soft);
-  border-bottom: 1.5px dashed var(--accent);
+  border-bottom: 1.5px dotted var(--accent);
   padding: 0 5px;
   border-radius: var(--radius-xs);
   cursor: ew-resize;
   user-select: none;
   touch-action: none;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 [data-scrub]:hover,
+[data-scrub]:focus-visible,
 [data-scrub].is-scrubbing {
   background: var(--accent);
   color: #ffffff;
   border-bottom-color: transparent;
+  outline: none;
 }
 
 [data-scrub]::after {
@@ -527,7 +787,9 @@ body {
 
 [data-bind] {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
   color: var(--ink-primary);
 }
 
@@ -536,63 +798,69 @@ body {
 .mg-scrolly {
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: 28px;
+  gap: 36px;
   align-items: start;
-  margin: 24px 0 32px;
+  margin: 28px 0 36px;
 }
 
 .mg-scrolly-steps {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .mg-scrolly-step {
-  padding: 16px 18px;
-  background: var(--bg-surface);
-  border: 1px solid var(--rule-hairline);
-  border-left: 3px solid var(--rule-hairline);
+  min-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 0 18px 18px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--rule-hairline);
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
-  opacity: 0.72;
+  transition: border-color 150ms ease, opacity 150ms ease;
+  opacity: 0.42;
 }
 
 .mg-scrolly-step.is-active {
   opacity: 1;
-  background: var(--bg-elevated);
   border-left-color: var(--accent);
 }
 
 .mg-scrolly-step-tag {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
-  text-transform: uppercase;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .mg-scrolly-step h4 {
-  margin: 0 0 6px;
-  font-family: var(--font-sans);
-  font-size: 0.96rem;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-primary);
 }
 
 .mg-scrolly-step p {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 0.85rem;
-  line-height: 1.62;
+  font-size: 0.88rem;
+  line-height: 1.66;
   color: var(--ink-secondary);
 }
 
 .mg-scrolly-graphic {
   position: sticky;
-  top: 24px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--rule-hairline);
-  border-top: 2px solid var(--rule-strong);
-  padding: 18px 20px;
+  top: 28px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 18px 0 10px;
 }
 
 [data-focus] {
@@ -612,7 +880,7 @@ body {
 }
 
 .mg-focus-dim {
-  opacity: 0.3;
+  opacity: 0.28;
   transition: opacity 160ms ease;
 }
 
@@ -622,26 +890,26 @@ body {
   transition: outline-color 160ms ease;
 }
 
-/* ── Booktabs Hairline Table & Before/After Grid ─────────────────────────── */
+/* ── Booktabs Hairline Table & De-boxed Compare Grid ─────────────────────── */
 
 .mg-table-wrap {
   overflow-x: auto;
-  margin: 20px 0 28px;
+  margin: 22px 0 30px;
 }
 
 table.mg-table {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-sans);
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.87rem;
+  line-height: 1.58;
 }
 
 table.mg-table thead th {
   text-align: left;
-  font-weight: 700;
+  font-weight: 600;
   padding: 10px 12px;
-  border-top: 2px solid var(--rule-strong);
+  border-top: 1.5px solid var(--rule-strong);
   border-bottom: 1px solid var(--rule-strong);
   color: var(--ink-primary);
 }
@@ -654,31 +922,31 @@ table.mg-table tbody td {
 }
 
 table.mg-table tbody tr:last-child td {
-  border-bottom: 2px solid var(--rule-strong);
+  border-bottom: 1.5px solid var(--rule-strong);
 }
 
 .mg-compare-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-  margin: 20px 0 28px;
+  gap: 24px 32px;
+  margin: 22px 0 30px;
 }
 
 .mg-compare-col {
-  padding: 16px 18px;
-  border: 1px solid var(--rule-hairline);
-  background: var(--bg-surface);
+  padding: 14px 0 6px;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  background: transparent;
 }
 
 .mg-compare-col.is-after {
-  background: var(--bg-elevated);
   border-top: 2px solid var(--accent);
 }
 
 .mg-compare-col h4 {
   margin: 0 0 10px;
   font-family: var(--font-sans);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -690,32 +958,31 @@ table.mg-table tbody tr:last-child td {
   margin: 0;
   padding-left: 1.2em;
   font-family: var(--font-sans);
-  font-size: 0.86rem;
-  line-height: 1.65;
+  font-size: 0.87rem;
+  line-height: 1.66;
   color: var(--ink-secondary);
 }
 
-/* ── Declarative Primitive 3: Active Prediction-Then-Reveal Quiz ─────────── */
+/* ── Declarative Primitive 3: Active Prediction & "You Draw It" Quiz ───── */
 
 .mg-quiz-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin: 18px 0 28px;
+  gap: 20px;
+  margin: 20px 0 32px;
 }
 
 .mg-quiz-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--rule-hairline);
-  border-left: 3px solid var(--rule-strong);
-  padding: 18px 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule-hairline);
+  padding: 20px 0 8px;
 }
 
 .mg-quiz-meta {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--accent);
   margin-bottom: 6px;
 }
@@ -723,7 +990,7 @@ table.mg-table tbody tr:last-child td {
 .mg-quiz-prompt {
   margin: 0 0 14px;
   font-family: var(--font-sans);
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   font-weight: 600;
   line-height: 1.6;
   color: var(--ink-primary);
@@ -738,11 +1005,11 @@ table.mg-table tbody tr:last-child td {
 .mg-quiz-opt {
   text-align: left;
   width: 100%;
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--ink-primary);
   border: 1px solid var(--rule-hairline);
   border-radius: var(--radius-xs);
-  padding: 10px 13px;
+  padding: 10px 14px;
   font-family: var(--font-sans);
   font-size: 0.88rem;
   line-height: 1.5;
@@ -752,6 +1019,7 @@ table.mg-table tbody tr:last-child td {
 
 .mg-quiz-opt:hover:not(:disabled) {
   border-color: var(--ink-primary);
+  background: var(--bg-surface);
 }
 
 .mg-quiz-opt.is-correct {
@@ -771,9 +1039,7 @@ table.mg-table tbody tr:last-child td {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--rule-hairline);
+  padding: 10px 0;
 }
 
 .mg-quiz-predict input[type="range"] {
@@ -783,20 +1049,51 @@ table.mg-table tbody tr:last-child td {
 
 .mg-quiz-guess-readout {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   min-width: 72px;
   color: var(--accent);
+}
+
+.mg-quiz-draw-wrap {
+  margin: 8px 0 4px;
+}
+
+.mg-quiz-draw-svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-quiz-draw-bar-guess {
+  transition: y 120ms ease, height 120ms ease;
+}
+
+.mg-quiz-draw-bar-actual {
+  transition: y 420ms cubic-bezier(0.22, 1, 0.36, 1), height 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.mg-quiz-draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
 }
 
 .mg-quiz-reveal {
   display: none;
   margin-top: 14px;
-  padding: 12px 15px;
-  background: var(--bg-surface);
-  border-left: 3px solid var(--ok);
+  padding: 10px 0 10px 16px;
+  border-left: 2.5px solid var(--ok);
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.87rem;
   line-height: 1.65;
+  color: var(--ink-secondary);
 }
 
 .mg-quiz-reveal.is-open {
@@ -809,6 +1106,7 @@ table.mg-table tbody tr:last-child td {
 
 .mg-quiz-verdict {
   font-weight: 700;
+  color: var(--ink-primary);
   margin-bottom: 4px;
 }
 
@@ -880,15 +1178,22 @@ table.mg-table tbody tr:last-child td {
   word-break: break-all;
 }
 
-/* ── Sources Colophon ────────────────────────────────────────────────────── */
+/* ── Sources Colophon (Compact in brief register) ────────────────────────── */
 
 .mg-sources {
-  margin-top: 48px;
+  margin-top: 52px;
   padding-top: 18px;
   border-top: 1px solid var(--rule-strong);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   color: var(--ink-secondary);
+}
+
+[data-register="brief"] .mg-sources {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-hairline);
+  font-size: 0.8rem;
 }
 
 .mg-sources h2 {
@@ -929,8 +1234,17 @@ table.mg-table tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 
+  .mg-scrolly-step {
+    min-height: auto;
+    padding: 14px 0 14px 16px;
+  }
+
   .mg-scrolly-graphic {
     position: static;
+  }
+
+  .mg-cutout-stage {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -944,7 +1258,16 @@ table.mg-table tbody tr:last-child td {
   }
 
   .mg-stage {
-    padding: 14px;
+    padding: 18px 0;
+  }
+
+  .mg-code-line {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .mg-code-note {
+    grid-column: 2;
+    padding-bottom: 6px;
   }
 }
 

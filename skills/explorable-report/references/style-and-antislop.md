@@ -13,7 +13,15 @@ Optimize for **comprehension speed per sentence**, not word count:
 - **Define once on first use**: Introduce unfamiliar domain terms in one plain sentence immediately upon first mention; drop jargon whenever a plain word is just as accurate.
 - **State uncertainty plainly**: If a measurement or causal link is uncertain, write "unverified" or "uncertain" directly instead of hedging with fluffy qualifiers.
 
-## 2. Built-In Anti-AI-Slop Checklist (Zero External Dependency)
+## 2. Subtractive Editorial Craft (Anti-Slop Visual & Structural Discipline)
+
+- **Match register to topic (`brief` vs `monograph`)**: Do not dress up everyday consumer, travel, lifestyle, or product comparisons with academic formula bands, mandatory scrollytelling, or comprehension quizzes. Use `brief` for decisive verdicts; reserve `monograph` for deep technical or scientific mechanisms.
+- **No filler static KPI cards**: Constants, complexity notation (`O(1)`), or HTTP status codes (`429`) do not belong in KPI cards. Omit KPI strips unless 2–4 genuine quantitative headline metrics carry real insight.
+- **Declarative takeaway headings, never textbook prefixes**: Never write `图 1：` / `Figure 1:` or generic labels like `Algorithm Comparison`. Title each figure with the takeaway the reader should see (e.g., *"Boundary bursts double downstream load to 20 req"*).
+- **Zero redundant repetition**: Do not repeat the same intro narrative across deck, TL;DR, stage subtitle, and chart caption; each layer must add new information or a different lens.
+- **Localize controls to the visual**: Never tell a reader to scroll back up to another section to adjust a parameter—mirror `data-scrub` controls right inside the active stage header.
+
+## 3. Built-In Anti-AI-Slop Checklist (Zero External Dependency)
 
 Run this scan over all prose before emitting output. Rewrite any violation while keeping facts untouched.
 
@@ -44,9 +52,9 @@ Editing for style MUST NEVER alter:
 - Any URL or source attribution
 - Any code snippet, equation, command, or JSON schema key
 
-## 3. Comprehension Check Rubric (3 Closed-Ended Questions)
+## 4. Comprehension Check Rubric (3 Closed-Ended Questions)
 
-When `quiz` is ON (default for cognitive-expansion / ZPD learning dispatches; default OFF for decision memos and operational digests):
+When `quiz` is ON (default in `monograph` register for cognitive-expansion / ZPD learning essays; default OFF in `brief` register, decision memos, and operational digests):
 
 Write **exactly 3** concrete, answerable, non-open-ended questions that force the reader to apply the mechanism rather than nod passively:
 
@@ -56,4 +64,4 @@ Write **exactly 3** concrete, answerable, non-open-ended questions that force th
 | **Failure diagnosis**: "A system shows symptom S under load; which assumption from the report was violated?" | "Have you ever encountered something similar at work?" (conversational fluff) |
 | **Principle transfer / distinction**: "Between Case 1 and Case 2, which one actually exhibits mechanism M?" | "Can you summarize the main points of this article?" (rote recall, not grasp) |
 
-Every question MUST include a crisp, verifiable 1–3 sentence answer grounded directly in the report's mechanism (collapsed in `<details>` for Markdown/HTML, placed in an inverted answer-key box in Typst PDF, or stored in `checkQuestions[].answer` for JSON).
+Every question MUST include a crisp, verifiable 1–3 sentence answer grounded directly in the report's mechanism (collapsed in `<details>` for Markdown, placed in an inverted answer-key box in Typst PDF, rendered via `data-quiz` / `data-quiz-draw` in Explorable HTML, or stored in `checkQuestions[].answer` for JSON).

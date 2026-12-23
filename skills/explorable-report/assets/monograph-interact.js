@@ -1,12 +1,12 @@
 /* ==========================================================================
-   explorable-report — Declarative Interactive Runtime (v1.0.0)
-   Zero dependencies. Full i18n (en / zh-CN).
+   explorable-report — Declarative Interactive Runtime (v1.1.0)
+   Zero dependencies. Full i18n (en / zh-CN). Backward compatible with v1.0.0.
    Primitives:
-     1. data-scrub   : inline horizontal drag numerals -> monograph:state
-     2. data-scrolly : scroll-driven step progression  -> monograph:step
-     3. data-focus   : prose <-> graphic cross-highlight -> monograph:focus
-     4. data-quiz    : active predict/choose-then-reveal comprehension checks
-     5. data-cite    : floating archival citation cards hydrated from JSON
+     1. data-scrub      : inline/mirrored drag numerals -> monograph:state
+     2. data-scrolly    : scroll-driven step progression -> monograph:step
+     3. data-focus      : prose <-> graphic cross-highlight -> monograph:focus
+     4. data-quiz       : active predict/choose/draw-then-reveal checks
+     5. data-cite       : floating archival citation cards hydrated from JSON
      6. data-theme-toggle : paper <-> charcoal switcher -> monograph:theme
    ========================================================================== */
 (function (global, doc) {
@@ -14,26 +14,32 @@
     "zh-CN": {
       themeToCharcoal: "切换炭黑纸基",
       themeToPaper: "切换浅色纸刊",
-      scrubHint: "左右拖动或方向键微调数值",
+      scrubHint: "左右拖动、方向键微调或双击重置",
       correct: "判断准确",
       revisit: "结论有偏差，看下方机制拆解",
       predictClose: "预测准确（你的预测 {guess}，真实结果 {target}）",
       predictOff: "预测偏离（你的预测 {guess}，真实结果 {target}）",
       lockReveal: "锁定预测并揭晓结果",
       locked: "已揭晓",
+      yourGuess: "你的预测",
+      actualResult: "真实结果",
+      drawHint: "在虚线柱上拖动或点击刻度预测，再锁定揭晓",
       openSource: "打开核验原文 ↗",
       sourceLabel: "核验来源"
     },
     en: {
       themeToCharcoal: "Charcoal mode",
       themeToPaper: "Paper mode",
-      scrubHint: "Drag horizontally or use arrow keys to adjust",
+      scrubHint: "Drag horizontally, use arrow keys, or double-click to reset",
       correct: "Spot on",
       revisit: "Not quite — check the mechanism below",
       predictClose: "On target (your guess {guess}, actual {target})",
       predictOff: "Off target (your guess {guess}, actual {target})",
       lockReveal: "Lock prediction & reveal",
       locked: "Revealed",
+      yourGuess: "Your guess",
+      actualResult: "Actual",
+      drawHint: "Drag or click the dashed bar height, then lock to reveal",
       openSource: "Open primary source ↗",
       sourceLabel: "Verified Source"
     }
@@ -51,6 +57,7 @@
   }
 
   var state = {};
+  var defaults = {};
 
   function emit(name, detail) {
     doc.dispatchEvent(new CustomEvent(name, { detail: detail }));
@@ -75,15 +82,17 @@
     doc.querySelectorAll('[data-scrub="' + key + '"]').forEach(function (el) {
       var step = Number(el.dataset.step || 1);
       var unit = el.dataset.unit || "";
+      var prefix = el.dataset.prefix || "";
       el.dataset.value = String(val);
       el.setAttribute("aria-valuenow", String(val));
-      el.textContent = formatValue(val, decimalsOf(step)) + unit;
+      el.textContent = prefix + formatValue(val, decimalsOf(step)) + unit;
     });
 
     doc.querySelectorAll('[data-bind="' + key + '"]').forEach(function (el) {
       var decimals = el.dataset.decimals !== undefined ? Number(el.dataset.decimals) : 0;
       var unit = el.dataset.unit || "";
-      el.textContent = formatValue(val, decimals) + unit;
+      var prefix = el.dataset.prefix || "";
+      el.textContent = prefix + formatValue(val, decimals) + unit;
     });
 
     emit("monograph:state", { key: key, value: val, state: Object.assign({}, state) });
@@ -125,7 +134,7 @@
     updateLabels();
   }
 
-  /* ── 1. data-scrub: Inline Draggable Numerals ─────────────────────────── */
+  /* ── 1. data-scrub: Inline & Mirrored Draggable Numerals ─────────────── */
   function initScrubbers() {
     var t = getLocale();
     doc.querySelectorAll("[data-scrub]").forEach(function (el) {
@@ -144,11 +153,16 @@
 
       if (state[key] === undefined) {
         state[key] = initVal;
+        defaults[key] = Number(el.dataset.default !== undefined ? el.dataset.default : initVal);
       }
-      el.textContent = formatValue(state[key], dec) + (el.dataset.unit || "");
+
+      var cur = state[key];
+      el.dataset.value = String(cur);
+      el.setAttribute("aria-valuenow", String(cur));
+      el.textContent = (el.dataset.prefix || "") + formatValue(cur, dec) + (el.dataset.unit || "");
 
       var startX = 0;
-      var startVal = initVal;
+      var startVal = cur;
       var dragging = false;
 
       function clamp(v) {
@@ -185,14 +199,25 @@
       el.addEventListener("pointerup", stopDrag);
       el.addEventListener("pointercancel", stopDrag);
 
+      el.addEventListener("dblclick", function () {
+        var def = defaults[key] !== undefined ? defaults[key] : initVal;
+        syncBindings(key, clamp(def));
+      });
+
       el.addEventListener("keydown", function (e) {
-        var cur = Number(state[key] !== undefined ? state[key] : initVal);
+        var c = Number(state[key] !== undefined ? state[key] : initVal);
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
           e.preventDefault();
-          syncBindings(key, clamp(cur + step));
+          syncBindings(key, clamp(c + step));
         } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
           e.preventDefault();
-          syncBindings(key, clamp(cur - step));
+          syncBindings(key, clamp(c - step));
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          syncBindings(key, clamp(min));
+        } else if (e.key === "End") {
+          e.preventDefault();
+          syncBindings(key, clamp(max));
         }
       });
     });
@@ -228,7 +253,7 @@
               }
             });
           },
-          { rootMargin: "-30% 0px -45% 0px", threshold: 0.1 }
+          { rootMargin: "-28% 0px -42% 0px", threshold: 0.1 }
         );
         steps.forEach(function (s) { io.observe(s); });
       }
@@ -266,7 +291,323 @@
     });
   }
 
-  /* ── 3. Active Predict / Choose-Then-Reveal Comprehension Checks ──────── */
+  /* ── 3. Active Predict / Choose / "You Draw It" Comprehension Checks ──── */
+  function createSvgEl(tag, attrs) {
+    var el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    return el;
+  }
+
+  function initQuizDraw(card, box, t, reveal, verdictEl) {
+    var min = Number(box.dataset.min !== undefined ? box.dataset.min : 0);
+    var max = Number(box.dataset.max !== undefined ? box.dataset.max : 25);
+    var step = Number(box.dataset.step || 1);
+    var dec = decimalsOf(step);
+    var guess = Number(box.dataset.initial !== undefined ? box.dataset.initial : min);
+    var target = Number(box.dataset.target);
+    var tol = Number(box.dataset.tolerance || 0);
+    var unit = box.dataset.unit || "";
+    var baseline = box.dataset.baseline !== undefined ? Number(box.dataset.baseline) : null;
+    var baselineLabel = box.dataset.baselineLabel || "";
+    var predictLabel = box.dataset.predictLabel || t.yourGuess;
+    var actualLabel = box.dataset.actualLabel || t.actualResult;
+    var contextBars = [];
+    if (box.dataset.contextBars) {
+      try { contextBars = JSON.parse(box.dataset.contextBars); } catch (_) { contextBars = []; }
+    }
+
+    var W = 480;
+    var H = 204;
+    var pad = { top: 24, right: 20, bottom: 32, left: 42 };
+    var plotW = W - pad.left - pad.right;
+    var plotH = H - pad.top - pad.bottom;
+
+    function yFor(v) {
+      var ratio = (v - min) / (max - min || 1);
+      return pad.top + plotH * (1 - Math.min(1, Math.max(0, ratio)));
+    }
+
+    function valFromClientY(svg, clientY) {
+      var rect = svg.getBoundingClientRect();
+      var svgY = ((clientY - rect.top) / (rect.height || 1)) * H;
+      var ratio = 1 - (svgY - pad.top) / plotH;
+      var raw = min + ratio * (max - min);
+      var snapped = Math.round((raw - min) / step) * step + min;
+      return Number(Math.min(max, Math.max(min, snapped)).toFixed(dec));
+    }
+
+    var svg = createSvgEl("svg", {
+      class: "mg-quiz-draw-svg",
+      viewBox: "0 0 " + W + " " + H,
+      role: "group",
+      "aria-label": predictLabel
+    });
+
+    // Horizontal grid ticks (4 intervals)
+    var tickCount = 4;
+    for (var i = 0; i <= tickCount; i++) {
+      var tv = min + ((max - min) * i) / tickCount;
+      var ty = yFor(tv);
+      svg.appendChild(createSvgEl("line", {
+        x1: pad.left, y1: ty, x2: W - pad.right, y2: ty,
+        stroke: "var(--rule-hairline)", "stroke-width": 1,
+        "stroke-dasharray": i === 0 ? "none" : "3 3"
+      }));
+      var tickText = createSvgEl("text", {
+        x: pad.left - 8, y: ty + 4,
+        "text-anchor": "end",
+        fill: "var(--ink-muted)",
+        "font-family": "var(--font-mono)",
+        "font-size": 10
+      });
+      tickText.textContent = formatValue(tv, dec);
+      svg.appendChild(tickText);
+    }
+
+    // X baseline axis
+    svg.appendChild(createSvgEl("line", {
+      x1: pad.left, y1: yFor(min), x2: W - pad.right, y2: yFor(min),
+      stroke: "var(--rule-strong)", "stroke-width": 1.2
+    }));
+
+    // Optional reference baseline (e.g., quota C = 10)
+    if (baseline !== null && Number.isFinite(baseline)) {
+      var by = yFor(baseline);
+      svg.appendChild(createSvgEl("line", {
+        x1: pad.left, y1: by, x2: W - pad.right, y2: by,
+        stroke: "var(--accent-secondary)", "stroke-width": 1.2, "stroke-dasharray": "5 3"
+      }));
+      if (baselineLabel) {
+        var bLbl = createSvgEl("text", {
+          x: pad.left + 4, y: by - 5,
+          fill: "var(--accent-secondary)",
+          "font-family": "var(--font-sans)",
+          "font-size": 10,
+          "font-weight": 600
+        });
+        bLbl.textContent = baselineLabel;
+        svg.appendChild(bLbl);
+      }
+    }
+
+    var totalSlots = contextBars.length + 1;
+    var slotW = plotW / totalSlots;
+    var barW = Math.min(54, slotW * 0.48);
+
+    contextBars.forEach(function (bar, idx) {
+      var cx = pad.left + slotW * (idx + 0.5);
+      var bx = cx - barW / 2;
+      var byVal = yFor(bar.value);
+      var bh = Math.max(0, yFor(min) - byVal);
+      svg.appendChild(createSvgEl("rect", {
+        x: bx, y: byVal, width: barW, height: bh, rx: 2,
+        fill: "var(--series-muted)"
+      }));
+      var valTxt = createSvgEl("text", {
+        x: cx, y: byVal - 5, "text-anchor": "middle",
+        fill: "var(--ink-secondary)", "font-family": "var(--font-mono)", "font-size": 10
+      });
+      valTxt.textContent = formatValue(bar.value, dec) + unit;
+      svg.appendChild(valTxt);
+
+      var xTxt = createSvgEl("text", {
+        x: cx, y: H - 10, "text-anchor": "middle",
+        fill: "var(--ink-secondary)", "font-family": "var(--font-sans)", "font-size": 11
+      });
+      xTxt.textContent = bar.label || "";
+      svg.appendChild(xTxt);
+    });
+
+    // Interactive prediction slot (last slot)
+    var pSlotIdx = contextBars.length;
+    var pCenterX = pad.left + slotW * (pSlotIdx + 0.5);
+    var pFullW = Math.min(72, slotW * 0.56);
+    var pGuessX = pCenterX - pFullW / 2;
+
+    var xPredTxt = createSvgEl("text", {
+      x: pCenterX, y: H - 10, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600
+    });
+    xPredTxt.textContent = predictLabel;
+    svg.appendChild(xPredTxt);
+
+    var guessRect = createSvgEl("rect", {
+      class: "mg-quiz-draw-bar-guess",
+      x: pGuessX, y: yFor(guess), width: pFullW, height: Math.max(2, yFor(min) - yFor(guess)),
+      rx: 2, fill: "var(--accent-soft)", stroke: "var(--accent)",
+      "stroke-width": 1.6, "stroke-dasharray": "4 3"
+    });
+    var handleLine = createSvgEl("line", {
+      x1: pGuessX - 4, y1: yFor(guess), x2: pGuessX + pFullW + 4, y2: yFor(guess),
+      stroke: "var(--accent)", "stroke-width": 2.5, "stroke-linecap": "round"
+    });
+    var guessLabel = createSvgEl("text", {
+      x: pCenterX, y: yFor(guess) - 7, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700
+    });
+    guessLabel.textContent = formatValue(guess, dec) + unit;
+
+    // Hidden actual bar (animates in on lock)
+    var actualBarW = Math.min(34, pFullW * 0.48);
+    var actualBarX = pCenterX + 3;
+    var actualRect = createSvgEl("rect", {
+      class: "mg-quiz-draw-bar-actual",
+      x: actualBarX, y: yFor(min), width: actualBarW, height: 0,
+      rx: 2, fill: "var(--accent)", opacity: 0
+    });
+    var actualValText = createSvgEl("text", {
+      x: actualBarX + actualBarW / 2, y: yFor(target) - 7, "text-anchor": "middle",
+      fill: "var(--accent)", "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700,
+      opacity: 0
+    });
+    actualValText.textContent = formatValue(target, dec) + unit;
+
+    // Transparent hit area covering prediction column for effortless drag/click
+    var hitZone = createSvgEl("rect", {
+      x: pad.left + slotW * pSlotIdx, y: pad.top - 8,
+      width: slotW, height: plotH + 16,
+      fill: "transparent", cursor: "ns-resize",
+      tabindex: "0", role: "slider",
+      "aria-label": predictLabel,
+      "aria-valuemin": String(min),
+      "aria-valuemax": String(max),
+      "aria-valuenow": String(guess)
+    });
+
+    svg.appendChild(guessRect);
+    svg.appendChild(handleLine);
+    svg.appendChild(guessLabel);
+    svg.appendChild(actualRect);
+    svg.appendChild(actualValText);
+    svg.appendChild(hitZone);
+    box.appendChild(svg);
+
+    var controls = box.querySelector(".mg-quiz-draw-controls") || doc.createElement("div");
+    if (!controls.parentNode) {
+      controls.className = "mg-quiz-draw-controls";
+      box.appendChild(controls);
+    }
+
+    var readout = controls.querySelector(".mg-quiz-guess-readout") || doc.createElement("span");
+    if (!readout.parentNode) {
+      readout.className = "mg-quiz-guess-readout";
+      controls.appendChild(readout);
+    }
+
+    var submit = card.querySelector("[data-quiz-submit]") || doc.createElement("button");
+    if (!submit.parentNode) {
+      submit.type = "button";
+      submit.className = "mg-btn mg-btn-primary";
+      submit.setAttribute("data-quiz-submit", "");
+      controls.appendChild(submit);
+    }
+    if (!submit.textContent.trim()) submit.textContent = t.lockReveal;
+
+    var hint = doc.createElement("span");
+    hint.className = "mg-caption";
+    hint.style.marginTop = "0";
+    hint.textContent = t.drawHint;
+    controls.appendChild(hint);
+
+    function renderGuess() {
+      var gy = yFor(guess);
+      var gh = Math.max(2, yFor(min) - gy);
+      guessRect.setAttribute("y", gy);
+      guessRect.setAttribute("height", gh);
+      handleLine.setAttribute("y1", gy);
+      handleLine.setAttribute("y2", gy);
+      guessLabel.setAttribute("y", Math.max(12, gy - 7));
+      guessLabel.textContent = formatValue(guess, dec) + unit;
+      hitZone.setAttribute("aria-valuenow", String(guess));
+      readout.textContent = t.yourGuess + ": " + formatValue(guess, dec) + unit;
+    }
+
+    renderGuess();
+
+    var locked = false;
+    var dragging = false;
+
+    function updateFromPointer(e) {
+      if (locked) return;
+      guess = valFromClientY(svg, e.clientY);
+      renderGuess();
+    }
+
+    hitZone.addEventListener("pointerdown", function (e) {
+      if (locked) return;
+      dragging = true;
+      if (hitZone.setPointerCapture) hitZone.setPointerCapture(e.pointerId);
+      updateFromPointer(e);
+      e.preventDefault();
+    });
+    hitZone.addEventListener("pointermove", function (e) {
+      if (!dragging || locked) return;
+      updateFromPointer(e);
+    });
+    function endDraw() { dragging = false; }
+    hitZone.addEventListener("pointerup", endDraw);
+    hitZone.addEventListener("pointercancel", endDraw);
+
+    hitZone.addEventListener("keydown", function (e) {
+      if (locked) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+        e.preventDefault();
+        guess = Number(Math.min(max, guess + step).toFixed(dec));
+        renderGuess();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        guess = Number(Math.max(min, guess - step).toFixed(dec));
+        renderGuess();
+      }
+    });
+
+    submit.addEventListener("click", function () {
+      if (locked) return;
+      locked = true;
+      hitZone.style.cursor = "default";
+      submit.disabled = true;
+      submit.textContent = t.locked;
+
+      // Split slot: shrink guess bar to left half, animate actual bar on right half
+      var halfW = Math.min(32, pFullW * 0.44);
+      var leftX = pCenterX - halfW - 3;
+      guessRect.setAttribute("x", leftX);
+      guessRect.setAttribute("width", halfW);
+      handleLine.setAttribute("x1", leftX - 2);
+      handleLine.setAttribute("x2", leftX + halfW + 2);
+      guessLabel.setAttribute("x", leftX + halfW / 2);
+
+      var ty = yFor(target);
+      var th = Math.max(2, yFor(min) - ty);
+      actualRect.setAttribute("opacity", "1");
+      requestAnimationFrame(function () {
+        actualRect.setAttribute("y", ty);
+        actualRect.setAttribute("height", th);
+        actualValText.setAttribute("y", Math.max(12, ty - 7));
+        actualValText.setAttribute("opacity", "1");
+      });
+      hint.textContent = actualLabel;
+
+      var ok = Math.abs(guess - target) <= tol;
+      if (verdictEl) {
+        verdictEl.textContent = fmt(ok ? t.predictClose : t.predictOff, {
+          guess: formatValue(guess, dec) + unit,
+          target: formatValue(target, dec) + unit
+        });
+      }
+      if (reveal) {
+        reveal.classList.add("is-open");
+        reveal.classList.toggle("is-wrong", !ok);
+      }
+      emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+      emit("monograph:quiz-draw", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
+    });
+  }
+
   function initQuizzes() {
     var t = getLocale();
     doc.querySelectorAll("[data-quiz]").forEach(function (card) {
@@ -335,6 +676,12 @@
             emit("monograph:quiz-predict", { quizId: card.dataset.quiz, guess: guess, target: target, ok: ok });
           });
         }
+      }
+
+      // Mode C: "You Draw It" interactive SVG bar prediction -> lock & reveal
+      var drawBox = card.querySelector("[data-quiz-draw]");
+      if (drawBox) {
+        initQuizDraw(card, drawBox, t, reveal, verdictEl);
       }
     });
   }
