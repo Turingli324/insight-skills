@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monograph Report Title</title>
+  <!-- Optional KaTeX for math equations (graceful monospace fallback offline) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    /* INLINE assets/monograph.css VERBATIM HERE — DO NOT INVENT FREEFORM CSS */
+  </style>
+</head>
+<body>
+  <div class="mg-progress" aria-hidden="true"></div>
+
+  <header class="mg-topbar">
+    <span class="mg-kicker">EXPLORABLE MONOGRAPH · CATEGORY</span>
+    <div class="mg-topbar-actions">
+      <button type="button" class="mg-btn" data-theme-toggle></button>
+    </div>
+  </header>
+
+  <main class="mg-page">
+    <div class="mg-offline-note" id="mg-offline-note">
+      Offline fallback active: external charting/math libraries did not load; prose, tables, and declarative controls remain fully usable.
+    </div>
+
+    <section class="mg-masthead">
+      <div class="mg-kicker">TOPIC TAG</div>
+      <h1 class="mg-title">Single-focus crisp headline</h1>
+      <p class="mg-deck">One or two sentences setting up the mechanism and why it matters.</p>
+      <div class="mg-meta">
+        <span>2026-12-24</span>
+        <span>Source-Verified</span>
+      </div>
+    </section>
+
+    <aside class="mg-tldr">
+      <span class="mg-tldr-label">Core Takeaway</span>
+      <p>Bottom-line verdict in one concrete sentence.</p>
+    </aside>
+
+    <!-- Populate sections with .mg-row (.mg-prose + .mg-sidenote),
+         data-scrub inline numbers, data-scrolly steps + sticky chart,
+         data-focus terms, data-cite superscripts, and data-quiz active cards. -->
+
+    <footer class="mg-sources">
+      <h2>Verified Primary Sources</h2>
+      <ol id="mg-sources-list"></ol>
+    </footer>
+  </main>
+
+  <script type="application/json" id="monograph-sources">
+    [
+      {
+        "id": "s1",
+        "label": "Authoritative Source Name",
+        "url": "https://example.org/source",
+        "publishedAt": "2026-01-01",
+        "keyExcerpt": "Exact factual claim verified from this primary source."
+      }
+    ]
+  </script>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    /* INLINE assets/echarts-monograph-theme.js AND assets/monograph-interact.js VERBATIM HERE */
+    /* Then attach ONLY topic-specific simulation/chart listeners to monograph:state / monograph:step / monograph:theme */
+  </script>
+</body>
+</html>

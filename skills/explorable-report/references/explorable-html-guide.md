@@ -1,53 +1,55 @@
-# Explorable Interactive HTML Guide
+# Explorable Interactive HTML Guide (Locked Monograph System)
 
-Load this reference when `explorable-report` outputs an interactive web essay (`.html`).
+Load this reference whenever `explorable-report` outputs an interactive web essay (`.html`).
 
-The benchmark for this engine is **not** a generic developer blog post—it is an **Explorable Explanation** in the tradition of *Bartosz Ciechanowski*, *The Pudding*, *Observable / NYT Upshot*, and *Stripe Press*: deliberate editorial art direction, real data-visualization libraries, crisp mathematical notation, and direct-manipulation interactive canvases.
+The goal is **Distill.pub / NYT Upshot / Bartosz Ciechanowski** craft with **zero visual drift across models**. Freeform CSS written from scratch almost always degrades into generic neon-dark dashboards or flat `<div>` bars. To eliminate that failure mode, this engine locks the entire visual layer inside bundled assets and focuses the author solely on **data, prose, and declarative interactivity**.
 
-## 1. Anti-Patterns Strictly Banned
+## 1. Hard Lock Rules (Never Violate)
 
-- **NO flat `<div>` progress bars masquerading as charts**: Never build a bar chart by setting `<div style="width: 71%">` when real charting libraries (`ECharts`, `Observable Plot`, `D3`) or precision annotated SVGs can render true axes, hover tooltips, reference lines, and smooth transitions.
-- **NO generic 780px centered stack of identical gray rounded cards**: Vary layout width intentionally—narrow comfortable reading measure (`640–680px`) for prose, wide breakout stages (`1040–1200px`) for interactive labs and multi-series charts, and side marginalia on wide viewports.
-- **NO decorative emojis in headings, badges, or buttons** (`⚡`, `🔥`, `🎯`, `🚀`). Use crisp typography, subtle geometric indicators, or clean monochrome inline SVG icons.
-- **NO fake data**: Never invent benchmark numbers just to fill a chart. If a simulator models mathematical behavior (like token bucket refill or OKLCH luminance), label it clearly as an interactive model alongside real verified citations.
+1. **Inline or link the locked assets verbatim** from `assets/`:
+   - `assets/monograph.css` — full typography, Tufte margin grid, Booktabs tables, two locked themes (`paper` default, `charcoal` matte dark), and component styles.
+   - `assets/echarts-monograph-theme.js` — registers `monograph-paper` and `monograph-charcoal` ECharts themes matching the CSS and Typst palette.
+   - `assets/monograph-interact.js` — zero-dependency runtime for all 4 declarative interactive primitives, theme toggle, reading progress, and `en` / `zh-CN` i18n.
+2. **Zero freeform CSS overrides**: Do NOT write custom page themes, neon box-shadows, gradient headers, rounded rainbow cards, or custom `<style>` blocks overriding `--bg-*` / `--ink-*` / `--accent`. At most, tiny SVG utility classes for bespoke diagram geometry may be added if needed.
+3. **Zero `<div>` bar charts & zero decorative emojis**: Use real **Apache ECharts (`echarts@5.5.1`)** registered with `MonographECharts.themeFor(theme)` for quantitative charts, **KaTeX (`katex@0.16.11`)** for mathematical equations, and crisp text/geometric marks instead of emojis (`⚡`, `🔥`, `🎯`).
+4. **Full i18n parity**: Set `<html lang="zh-CN" data-theme="paper">` (or `lang="en"`). Every heading, button, chart legend, axis label, sidenote, quiz prompt, and offline notice must match the document language with zero accidental mixed-language UI.
 
-## 2. Choose One Deliberate Editorial Art Direction
+## 2. Two Locked Themes (`paper` & `charcoal`)
 
-Pick **one** visual archetype suited to the subject and commit to it completely across typography, palette, borders, and chart theme:
+- **`paper` (Default)**: Warm archival paper `#fbfaf7`, deep ink `#18191d`, editorial vermilion `#b43620`, Prussian blue `#1f446e`, hairline rules `#ddd9d0`.
+- **`charcoal` (Minimalist Dark)**: Matte charcoal paper `#141517`, warm bone ink `#e8e6e0`, muted terracotta `#d46a4e`, slate blue `#7ea1c4`. Strictly zero neon glows, zero pure black `#000`, zero saturated cyan/magenta dashboard clutter.
+- Include `<button type="button" class="mg-btn" data-theme-toggle></button>` in `.mg-topbar-actions`. Listen to `monograph:theme` in your page script to re-initialize or re-theme ECharts instances seamlessly when the reader switches modes.
 
-| Archetype | Best For | Visual Language |
-|---|---|---|
-| **A. Tufte Margin Essay** | Cognitive science, history of ideas, cross-disciplinary ZPD essays, color/typography/math explainers | Warm archival paper (`#faf8f5`), deep charcoal ink (`#171614`), one editorial accent (vermilion `#b43620` or forest `#1f513f`), serif display headings + clean prose + tabular monospace figures, asymmetric 2-track desktop layout (`680px` essay + `260px` right marginalia notes & inline sparklines). |
-| **B. Swiss Technical Monograph** | Architecture comparisons, engineering decision memos, benchmarks, design systems | Pure gallery white (`#ffffff`), strict 12-column hairline grid (`#e2e5ea`), bold asymmetric masthead with issue metadata, International Klein Blue (`#0044cc`) + sharp ink (`#0f172a`), high-precision comparative charts and tabular data bands. |
-| **C. Dark Telemetry Workbench** | Distributed systems, rate limiters, networking, queues, latency/concurrency labs | Deep slate canvas (`#0b0f17`), instrument surfaces (`#121826`), crisp hairline borders (`rgba(148,163,184,0.16)`), high-contrast telemetry ink (`#e6edf7`), semantic signal accents (`#38bdf8` cyan, `#f59e0b` amber, `#f43f5e` coral for rejections/spikes), cockpit-style interactive simulation stage. |
+## 3. Four Declarative Interactive Primitives (`monograph-interact.js`)
 
-## 3. Visualization, Math & Interaction Stack
+Use these built-in HTML attributes instead of sprawling form controls:
 
-Use pinned, reliable CDN libraries (jsDelivr / unpkg) so charts and formulas look truly publication-grade, while keeping graceful fallbacks if opened offline:
+### Primitive A: `data-scrub` — Inline Draggable Numerals in Prose
+Embed live adjustable parameters directly inside explanatory sentences (Bret Victor / Tangle style) rather than isolating every control in a bulky form sidebar:
+```html
+When a window allows
+<span data-scrub="capacity" data-min="4" data-max="30" data-step="1" data-value="10" data-unit=" req">10 req</span>
+per 10 seconds, a boundary burst admits up to <span data-bind="peakBurst" data-unit=" req">20 req</span>.
+```
+- Dragging left/right (or pressing ArrowLeft/ArrowRight) updates every `[data-scrub="key"]` and `[data-bind="key"]` and dispatches `document` event `monograph:state` (`{ key, value, state }`).
+- Listen to `monograph:state` to recompute derived prose bindings (`MonographInteract.setState(...)`) and update ECharts smoothly.
 
-- **Interactive Statistical & Multi-Series Charts**: **Apache ECharts (`echarts@5.5.1`)** or **Observable Plot + D3 (`d3@7`)** — gives real zoom/brush, synchronized cross-axis tooltips, markLines/markAreas (for highlighting boundary bursts or thresholds), animated transitions when sliders move, and instant visual polish.
-- **Bespoke Direct-Manipulation Diagrams**: **D3 v7** or precision **HTML5 Canvas / inline SVG** when the reader should manipulate the phenomenon directly—for example:
-  - Clicking directly on a timeline canvas to inject custom burst requests and watching algorithms react live
-  - Scrubbing a shared time cursor across synchronized panels with real-time state readouts
-  - Dragging a color/parameter point across a 2D perceptual gamut or latency curve
-- **Mathematical Equations**: **KaTeX (`katex@0.16.11`)** auto-render whenever real formulas clarify the mechanism (e.g. relative luminance weights, token refill equations, queueing formulas), instead of ugly inline ASCII math.
-- **Typography**: System + clean web-safe editorial font stack (or optional Google Fonts / font-display swap with rock-solid local CJK fallbacks: `"PingFang SC", "Noto Sans SC", "Microsoft YaHei"` for sans; `"Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif` for serif; `font-variant-numeric: tabular-nums` on every metric and axis).
+### Primitive B: `data-scrolly` + `data-focus` — Scrollytelling & Prose-Graphic Cross-Highlighting
+- Wrap narrative beats in `<div class="mg-scrolly" data-scrolly="story">` containing `.mg-scrolly-steps` (each `.mg-scrolly-step` with `data-scrolly-step="step-id"`) alongside a sticky `.mg-scrolly-graphic` holding your ECharts/SVG canvas.
+- Scrolling or clicking a step dispatches `monograph:step` (`{ group, step }`) so the sticky visual smoothly transitions to highlight the exact state described by that paragraph.
+- Tag key concepts in prose with `<span data-focus="fixed-window">Fixed Window</span>`. Hovering/focusing highlights matching `[data-focus-target="fixed-window"]` elements and emits `monograph:focus` (`{ target }`) so ECharts can dispatch `highlight` / `downplay` on the corresponding series!
 
-## 4. Anatomy of a High-Craft Explorable Page
+### Primitive C: Active Predict / Choose-Then-Reveal Comprehension Checks (`data-quiz`)
+When `quiz` is ON, write **exactly 3** closed-ended checks inside `.mg-quiz-list` using `.mg-quiz-card[data-quiz="q1"]` so the reader commits an answer *before* seeing the mechanism:
+- **Numeric Prediction Mode** (`[data-quiz-predict]`): Put a range input + `.mg-quiz-guess-readout` + `<button class="mg-btn mg-btn-primary" data-quiz-submit></button>` with `data-target`, `data-tolerance`, and `data-unit`. Locking the guess compares it against the verified ground truth and opens `.mg-quiz-reveal`.
+- **Active Choice Mode** (`[data-quiz-option]`): 3–4 concrete mechanism choices with `data-correct="true"` on the right option. Clicking locks the selection, marks correct/wrong cleanly, and opens `.mg-quiz-reveal`.
 
-1. **Editorial Masthead**: Issue/category kicker, crisp single-focus display title, deck/lead paragraph, compact metadata strip, and a subtle reading-progress bar or floating section index on wide viewports.
-2. **Thesis & KPI Band** (only if real numbers exist): Big tabular numerals with concise units and source references—no bloated icon boxes.
-3. **Narrative + Synchronized Visualizations**: Alternate concise prose blocks (following `style-and-antislop.md`) with wide breakout charts or annotated diagrams. Use right-margin notes (in Tufte mode) or tight callout captions to explain subtle caveats without breaking sentence flow.
-4. **Centerpiece Interactive Lab**:
-   - Place immediately after the mechanism explanation so the reader tests the exact principle they just learned.
-   - Include **3 named scenario presets** that immediately reveal dramatic contrasts in one click.
-   - Pair **2–4 focused controls** (sliders/toggles) with **direct manipulation** on the canvas/chart itself (click-to-inject, scrub cursor, or hover inspection) AND a **live diagnostic verdict strip** that translates the current numbers into a 1-sentence plain-language takeaway.
-5. **Before / After & Edge-Case Synthesis**: Clean structured contrast block showing common assumptions vs. real mechanisms and failure boundaries.
-6. **Comprehension Check (When `quiz` is ON)**: Exactly 3 concrete, closed-ended interactive check cards—either clickable option checks with instant diagnostic explanations or clean native `<details>` reveals.
-7. **Verified Sources & Print Stylesheet**: Clickable primary source list (`target="_blank" rel="noopener noreferrer"`) + `@media print` rules so the essay prints cleanly too.
+### Primitive D: `data-cite` — Floating Archival Citation Cards
+- Put all verified primary sources in a single JSON block `<script type="application/json" id="monograph-sources">[...]</script>` (each with `id`, `label`, `url`, `publishedAt`, `keyExcerpt`), and also render the same list inside `<footer class="mg-sources">`.
+- Inline in prose, place `<a href="#src-s1" data-cite="s1">[1]</a>`. Hovering or clicking opens an anchored archival paper card right beside the sentence with the verified excerpt and direct external link—no jumping to the bottom of the page.
 
-## 5. Quality & Security Verification
+## 4. Offline Fallback & QA Checklist
 
-- Escape dynamic strings with `textContent` (never inject untrusted input into `innerHTML`).
-- Validate embedded JavaScript syntax cleanly (e.g. extract `<script>` and run `node --check`) and verify responsive behavior from `1440px` desktop down to `375px` mobile with zero horizontal overflow.
-- If a browser tool is available, open the generated HTML and visually inspect both desktop and interactive states before delivering.
+- Always check `typeof window.echarts !== "undefined"` before initializing charts, and `typeof window.katex !== "undefined"` before rendering formulas; if CDN fails offline, reveal `#mg-offline-note` and keep plain monospace equations + live diagnostic summary intact.
+- Escape all dynamic text via `textContent` (never inject untrusted strings into `innerHTML`).
+- Validate embedded JS with `node --check` and inspect screenshots in both `paper` and `charcoal` modes when a browser tool is available.
