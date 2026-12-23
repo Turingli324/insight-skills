@@ -56,6 +56,22 @@ When models write raw CSS from scratch, interactive HTML often drifts into loud 
   - `data-cite`: Floating archival citation cards on superscript hover or click, hydrated from one JSON source manifest.
 - **Full i18n**: Built-in `en` and `zh-CN` dictionaries localize chrome, buttons, tooltips, running headers, and colophons automatically.
 
+## Output previews
+
+### Explorable HTML (locked `paper` and `charcoal` themes)
+
+| Archival Paper + `data-scrub` + floating `data-cite` | Scroll-driven `data-scrolly` + sticky ECharts |
+|---|---|
+| ![Paper monograph header with inline scrubber and citation card](docs/previews/html-paper-top.webp) | ![Scrollytelling steps linked to sticky ECharts chart](docs/previews/html-paper-scrolly.webp) |
+
+![Minimalist Charcoal theme synchronized dual ECharts lab](docs/previews/html-charcoal-lab.webp)
+
+### Typst print-grade PDF (locked `assets/monograph.typ`)
+
+| Page 1: `gentle-clues`, Tufte marginalia, `Lilaq` vector plots | Page 2: `Fletcher` pipeline, `CeTZ` timeline, Booktabs compare |
+|---|---|
+| ![Typst monograph page 1](docs/previews/typst-pdf-page1.webp) | ![Typst monograph page 2](docs/previews/typst-pdf-page2.webp) |
+
 ## Skill reference
 
 ### `zpd-scout` (v1.0.0)

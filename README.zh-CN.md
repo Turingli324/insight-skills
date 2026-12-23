@@ -56,6 +56,22 @@ npx skills add Turingli324/insight-skills
   - `data-cite` 悬浮纸质溯源卡：悬停或点击上标引用直接弹出核验来源卡片，无需跳到页底。
 - **全链路 i18n**：内置 `zh-CN` / `en` 文案字典，页眉、按钮、提示语、答案区与参考来源全部自动随报告语言切换。
 
+## 实机输出预览
+
+### 可探索交互 HTML（锁定 `paper` 与 `charcoal` 双主题）
+
+| 浅色纸刊 + `data-scrub` 行内拖拽 + `data-cite` 浮层引文卡 | `data-scrolly` 滚动分镜 + 粘性 ECharts 图解 |
+|---|---|
+| ![浅色纸刊首屏与行内拖拽及浮层引文卡](docs/previews/html-paper-top.webp) | ![三阶段滚动叙事联动粘性 ECharts 曲线](docs/previews/html-paper-scrolly.webp) |
+
+![极简炭黑纸基双图联动实验台](docs/previews/html-charcoal-lab.webp)
+
+### Typst 出版级矢量 PDF（锁定 `assets/monograph.typ`）
+
+| 第 1 页：`gentle-clues` 导读、Tufte 边注、`Lilaq` 矢量统计图 | 第 2 页：`Fletcher` 流程图、`CeTZ` 时间轴、三线对照表与反白答案区 |
+|---|---|
+| ![Typst 矢量专刊第 1 页](docs/previews/typst-pdf-page1.webp) | ![Typst 矢量专刊第 2 页](docs/previews/typst-pdf-page2.webp) |
+
 ## 技能说明
 
 ### `zpd-scout`（v1.0.0）
